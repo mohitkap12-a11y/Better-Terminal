@@ -17,7 +17,9 @@ final class DataTransferTests: XCTestCase {
         s.customThemes = [CustomTheme(id: "t1", name: "Night", background: "#101010", foreground: "#EEEEEE", accent: "#FF0000")]
         s.themeID = "custom-t1"
         s.templates = [WorkspaceTemplate(name: "Web", tabs: [.init(title: "Server", cwd: "/tmp", command: "npm start")])]
-        s.saveCommand("make test", name: "Tests")
+        // Whole seconds: ISO 8601 (as in state.json) stores no fractions, so the round trip must compare equal.
+        s.savedCommands = [SavedCommand(command: "make test", name: "Tests",
+                                        createdAt: Date(timeIntervalSince1970: 1_800_000_000))]
         return s
     }
 
