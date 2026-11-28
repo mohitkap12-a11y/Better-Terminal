@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import BetterTerminalCore
 
 /// Settings, inside the main window (same layout as MacPeek Remote): sections in one card.
@@ -369,6 +370,20 @@ private struct UpdatesSection: View {
 private struct DataSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    @State private var exporting = false
+    @State private var importing: PendingImport?
+    @State private var message: TransferMessage?
+
+    private func chooseImport() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = true
+        panel.allowedContentTypes = [.zip, .folder]
+        panel.message = "Choose a Better Terminal export (.zip)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { importing = PendingImport(bundle: try model.readExport(url), fileName: url.lastPathComponent) }
+        catch { message = TransferMessage(title: "Couldn’t import", text: error.localizedDescription) }
+    }
 
     var body: some View {
         SettingsSection(title: "Data", subtitle: "Workspaces and command history stay on this Mac") {
@@ -376,6 +391,183 @@ private struct DataSection: View {
                         showsDivider: false) {
                 PillButton(title: "Reveal in Finder") { NSWorkspace.shared.open(model.store.directory) }
             }
+            SettingsRow(title: "Export",
+                        subtitle: "Save settings, themes, templates, saved commands and workspaces to a zip file, to back them up or move to another Mac. Command history and terminal text are not included.") {
+                PillButton(title: "Export…") { exporting = true }
+            }
+            SettingsRow(title: "Import", subtitle: "Restore from an export. You choose what to bring in and whether it replaces or adds to what you have.") {
+                PillButton(title: "Import…") { chooseImport() }
+            }
+        }
+        .sheet(isPresented: $exporting) {
+            ExportSheet { message = $0 }
+        }
+        .sheet(item: $importing) { pending in
+            ImportSheet(pending: pending) { message = $0 }
+        }
+        .alert(item: $message) { m in
+            Alert(title: Text(m.title), message: Text(m.text))
+        }
+    }
+}
+
+private struct TransferMessage: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: String
+}
+
+private struct PendingImport: Identifiable {
+    let id = UUID()
+    let bundle: ExportBundle
+    let fileName: String
+}
+
+/// A checkbox row for one export category.
+private struct CategoryToggle: View {
+    @Environment(\.theme) private var theme
+    let category: ExportCategory
+    var note: String?
+    @Binding var selected: Set<ExportCategory>
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { selected.contains(category) },
+                             set: { if $0 { selected.insert(category) } else { selected.remove(category) } })) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(category.title).font(.system(size: 13, weight: .medium))
+                Text(note ?? category.detail).font(.system(size: 11.5)).foregroundStyle(theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .toggleStyle(.checkbox)
+    }
+}
+
+private struct ExportSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected = Set(ExportCategory.allCases)
+    let onDone: (TransferMessage) -> Void
+
+    private func count(_ c: ExportCategory) -> String? {
+        let s = model.state
+        func n(_ k: Int, _ one: String, _ many: String) -> String { "\(k) \(k == 1 ? one : many)" }
+        switch c {
+        case .settings: return nil
+        case .themes: return n(s.customThemes.count, "theme", "themes")
+        case .templates: return n(s.templates.count, "template", "templates")
+        case .savedCommands: return n(s.savedCommands.count, "command", "commands")
+        case .workspaces: return n(s.workspaces.count, "workspace", "workspaces") + ", " + n(s.workspaces.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")
+        }
+    }
+
+    private func save() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.zip]
+        let day = Date().formatted(.iso8601.year().month().day())
+        panel.nameFieldStringValue = "Better Terminal Export \(day).zip"
+        panel.message = "Save your Better Terminal data"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try model.exportData(selected, to: url)
+            dismiss()
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            dismiss()
+            onDone(TransferMessage(title: "Couldn’t export", text: error.localizedDescription))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Export data").font(.headline)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(ExportCategory.allCases) { c in
+                    CategoryToggle(category: c, note: count(c).map { "\(c.detail). \($0)" }, selected: $selected)
+                }
+            }
+            Text("Command history and saved terminal text are never exported. Startup commands in templates are included, so check them before sharing the file.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                Button("Export…") { save() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(selected.isEmpty)
+            }
+        }
+        .padding(20).frame(width: 480)
+    }
+}
+
+private struct ImportSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let pending: PendingImport
+    let onDone: (TransferMessage) -> Void
+    @State private var selected: Set<ExportCategory> = []
+    @State private var mode: ImportMode = .merge
+    @State private var confirmReplace = false
+
+    private var bundle: ExportBundle { pending.bundle }
+
+    private func note(_ c: ExportCategory) -> String {
+        func n(_ k: Int, _ one: String, _ many: String) -> String { "\(k) \(k == 1 ? one : many)" }
+        switch c {
+        case .settings: return mode == .replace ? "Replaces your current settings" : "Overwrites your current settings"
+        case .themes: return n(bundle.themes?.count ?? 0, "theme", "themes")
+        case .templates: return n(bundle.templates?.count ?? 0, "template", "templates")
+        case .savedCommands: return n(bundle.savedCommands?.count ?? 0, "command", "commands")
+        case .workspaces:
+            let ws = bundle.workspaces?.workspaces ?? []
+            return n(ws.count, "workspace", "workspaces") + ", " + n(ws.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")
+                + (mode == .replace ? ". Closes all your current tabs" : ". Added next to yours")
+        }
+    }
+
+    private var modeHint: String {
+        mode == .replace
+            ? "Replace: each selected kind is swapped for the file’s content."
+            : "Merge: items from the file are added to yours; ones you already have are skipped."
+    }
+
+    private func run() {
+        let summary = model.importData(bundle, categories: selected, mode: mode)
+        dismiss()
+        onDone(TransferMessage(title: "Import finished", text: summary))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Import data").font(.headline)
+                Text("\(pending.fileName) · exported \(bundle.manifest.exportedAt.formatted(date: .abbreviated, time: .shortened)) from version \(bundle.manifest.appVersion)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ChoiceChips(values: ImportMode.allCases, selection: $mode) { $0.rawValue.capitalized }
+            Text(modeHint).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(bundle.available) { c in
+                    CategoryToggle(category: c, note: note(c), selected: $selected)
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                Button("Import") {
+                    if mode == .replace && selected.contains(.workspaces) { confirmReplace = true } else { run() }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(selected.isEmpty)
+            }
+        }
+        .padding(20).frame(width: 480)
+        .onAppear { selected = Set(bundle.available) }
+        .confirmationDialog("Replace your workspaces?", isPresented: $confirmReplace) {
+            Button("Replace Workspaces", role: .destructive) { run() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every open tab closes and its running programs stop. Their command history and saved text are deleted.")
         }
     }
 }
