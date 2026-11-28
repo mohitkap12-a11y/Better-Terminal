@@ -622,6 +622,89 @@ final class AppModel {
         if state.themeID == "custom-" + id { state.themeID = "default" }
     }
 
+    // MARK: Export / import (Settings ▸ Data)
+
+    enum TransferError: LocalizedError {
+        case zip(String)
+        var errorDescription: String? {
+            switch self { case .zip(let m): return m }
+        }
+    }
+
+    /// Writes the chosen categories to a zip archive at `url`. History and terminal text are never included.
+    func exportData(_ categories: Set<ExportCategory>, to url: URL) throws {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        let bundle = ExportBundle(state: state, categories: categories, appVersion: version)
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("BetterTerminal-export-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let folder = work.appendingPathComponent(url.deletingPathExtension().lastPathComponent, isDirectory: true)
+        try bundle.write(to: folder)
+        try? FileManager.default.removeItem(at: url)
+        try Self.ditto(["-c", "-k", "--keepParent", folder.path, url.path])
+        Diagnostics.log("exported data: \(bundle.manifest.categories.map(\.rawValue).joined(separator: ","))")
+    }
+
+    /// Unpacks and reads an export (a zip, or an unzipped export folder).
+    func readExport(_ url: URL) throws -> ExportBundle {
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+            return try ExportBundle(contentsOf: url)
+        }
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("BetterTerminal-import-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: work) }
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        do { try Self.ditto(["-x", "-k", url.path, work.path]) }
+        catch { throw DataTransferError.notAnExport }
+        return try ExportBundle(contentsOf: work)
+    }
+
+    /// Applies an import. Replace on workspaces closes every current tab (shells, history and saved text go).
+    /// Returns a one-line summary for the user.
+    @discardableResult
+    func importData(_ bundle: ExportBundle, categories: Set<ExportCategory>, mode: ImportMode) -> String {
+        let before = state
+        let outcome = state.importing(bundle, categories: categories, mode: mode)
+        for id in outcome.removedTabIDs {
+            sessions[id]?.terminate(); sessions[id] = nil
+            pendingStartup[id] = nil
+            clearedBaseline[id] = nil
+            runningTabs.remove(id); failedTabs.remove(id)
+            store.deleteHistory(tab: id)
+            store.deleteSnapshot(tab: id)
+        }
+        if let h = historyOpenTab, outcome.removedTabIDs.contains(h) { historyOpenTab = nil }
+        state = outcome.state
+        Theme.custom = state.customThemes.map(Theme.init(custom:))
+        applyAppearance()
+        // Side effects of settings that normally go through their own setters.
+        if state.notifyLongCommands && !before.notifyLongCommands { Notifier.shared.requestAuthorization() }
+        if !state.restoreTerminalText && before.restoreTerminalText { clearSavedTerminalText() }
+        if state.quickTerminalEnabled != before.quickTerminalEnabled {
+            if state.quickTerminalEnabled { QuickTerminal.shared.start(model: self) }
+            else { QuickTerminal.shared.stop(); quickStatus = "" }
+        } else if state.quickTerminalEnabled && state.quickTerminalHotkey != before.quickTerminalHotkey {
+            QuickTerminal.shared.restart(model: self)
+        }
+        saveNow()
+        Diagnostics.log("imported data (\(mode.rawValue)): \(categories.map(\.rawValue).sorted().joined(separator: ","))")
+        return outcome.summary
+    }
+
+    private static func ditto(_ args: [String]) throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        p.arguments = args
+        let err = Pipe()
+        p.standardError = err
+        p.standardOutput = FileHandle.nullDevice
+        do { try p.run() } catch { throw TransferError.zip("Could not run ditto: \(error.localizedDescription)") }
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else {
+            let msg = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            throw TransferError.zip(msg.isEmpty ? "ditto failed (\(p.terminationStatus))" : msg)
+        }
+    }
+
     // MARK: History across every tab
 
     struct HistoryHit: Identifiable {

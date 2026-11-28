@@ -46,6 +46,25 @@ List of saved templates with **Open**, **Edit** and **Delete**, and **Save as Te
 
 Where your data is stored, with buttons to reveal it. See [Your data and privacy](data-privacy.html).
 
+**Export…** saves your data to a zip file, to back it up or move it to another Mac. Tick what to include:
+
+| Category | What it holds |
+| --- | --- |
+| Settings | Appearance mode and theme, font and size, terminal options, quick terminal key. |
+| Imported themes | Colour themes imported from iTerm2, Ghostty or kitty. |
+| Workspace templates | Layouts, folders and startup commands. |
+| Saved commands | Commands from ⌘K ▸ Saved, with their names. |
+| Workspaces and tabs | Names, colours, layouts, tabs and their folders. |
+
+Command history and saved terminal text are never exported. Templates can hold startup commands, so look at them before you share the file.
+
+**Import…** opens an export (the zip, or the unzipped folder) and shows what it contains. Untick anything you don't want, then choose:
+
+- **Merge** adds the file's workspaces, themes, templates and saved commands next to yours and skips ones you already have.
+- **Replace** swaps each ticked kind for the file's content. Replacing workspaces closes every open tab, stops what runs in it and deletes its history and saved text, so the app asks first.
+
+Ticking Settings overwrites your current settings in both modes. Folders that don't exist on this Mac open in your home folder instead.
+
 ## Support
 
 Links to sponsor the project, star it, or report an issue. Nothing in the app depends on it.
