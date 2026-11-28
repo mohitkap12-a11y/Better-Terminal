@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Changed
+- **Built-in themes** are now well-known terminal schemes, each in light and dark with its 16 ANSI colours: Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula and Nord, plus Default and Black. Mist, Sage, Rose, Lavender and Sand were removed; if you used one you get GitHub, Gruvbox, Rosé Pine, Catppuccin or Solarized.
+
 ## [0.3.0] - 2026-11-28
 Saved commands, an MIT license and Homebrew install. Release notes shown in the update window: [docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md).
 

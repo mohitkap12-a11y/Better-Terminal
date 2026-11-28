@@ -17,7 +17,7 @@ Settings ▸ Appearance ▸ **Mode**:
 
 ## Built-in themes
 
-Eight palettes, each with a light and a dark variant: **Default**, **Mist**, **Sage**, **Rose**, **Lavender**, **Sand**, **Nord** and **Black**. They are deliberately soft: low contrast surfaces and a single accent colour. A theme sets the window, the sidebar, the terminal background and text, and the accent.
+Eleven themes, each with a light and a dark variant: **Default**, **Solarized**, **Gruvbox**, **Catppuccin** (Latte / Mocha), **Tokyo Night** (Day / Night), **Rosé Pine** (Dawn / Main), **One** (Light / Dark), **GitHub**, **Dracula** (Alucard / Dracula), **Nord** and **Black**. Most are the well-known schemes iTerm2, Ghostty and kitty users know, with their full 16-colour ANSI palettes. A theme sets the window, the sidebar, the terminal background, text and ANSI colours, and the accent. If you used Mist, Sage, Rose, Lavender or Sand, you are moved to GitHub, Gruvbox, Rosé Pine, Catppuccin or Solarized.
 
 Pick one in Settings, or from the command palette (type `theme`).
 
