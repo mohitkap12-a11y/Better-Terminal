@@ -63,7 +63,7 @@ Command history and saved terminal text are never exported. Templates can hold s
 - **Merge** adds the file's workspaces, themes, templates and saved commands next to yours and skips ones you already have.
 - **Replace** swaps each ticked kind for the file's content. Replacing workspaces closes every open tab, stops what runs in it and deletes its history and saved text, so the app asks first.
 
-Ticking Settings overwrites your current settings in both modes. Folders that don't exist on this Mac open in your home folder instead.
+Ticking Settings overwrites your current settings in both modes. Folders that don't exist on this Mac open in your home folder instead. Imported tabs never run a startup command when they open.
 
 ## Support
 

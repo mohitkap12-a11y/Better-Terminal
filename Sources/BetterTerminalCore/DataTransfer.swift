@@ -311,6 +311,8 @@ extension AppState {
                 copy.tabs = ws.tabs.map { tab in
                     var t = tab
                     t.id = UUID()
+                    // Never run commands from a file on open: an export from someone else could hold anything.
+                    t.startupCommand = nil
                     if tab.id == ws.activeTabID { activeTab = t.id }
                     var isDir: ObjCBool = false
                     if !FileManager.default.fileExists(atPath: t.cwd, isDirectory: &isDir) || !isDir.boolValue {
@@ -338,7 +340,10 @@ extension AppState {
             out.settingsApplied = true
         }
         if s.themeID.hasPrefix("custom-"), !s.customThemes.contains(where: { "custom-" + $0.id == s.themeID }) {
-            s.themeID = "default"
+            // The same theme may already be installed under another ID (imported separately on each Mac).
+            let source = bundle.themes?.first { "custom-" + $0.id == s.themeID }
+            let local = source.flatMap { src in s.customThemes.first { $0.sameColours(as: src) } }
+            s.themeID = local.map { "custom-" + $0.id } ?? "default"
         }
 
         out.state = s
