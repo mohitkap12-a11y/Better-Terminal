@@ -4,8 +4,11 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+Export and import app data. Release notes shown in the update window: [docs/release-notes/v0.4.1.md](docs/release-notes/v0.4.1.md).
+
 ### Added
-- **Export and import.** Settings ▸ Data ▸ Export… saves settings, imported themes, workspace templates, saved commands and workspaces (tabs, layouts, folders) to a zip file; tick what to include. Import… reads one back: pick the categories and **Merge** (add, skip duplicates) or **Replace** (asks first when it would close your tabs). Command history and terminal text are never exported.
+- **Export and import.** Settings ▸ Data ▸ Export… saves settings, imported themes, workspace templates, saved commands and workspaces (tabs, layouts, folders) to a zip file; tick what to include. Import… reads one back: pick the categories and **Merge** (add, skip duplicates) or **Replace** (asks first when it would close your tabs). Command history and terminal text are never exported. Imported tabs never run a startup command; an imported theme already installed under another ID maps to the local copy.
 
 ## [0.3.0] - 2026-11-28
 Saved commands, an MIT license and Homebrew install. Release notes shown in the update window: [docs/release-notes/v0.3.0.md](docs/release-notes/v0.3.0.md).
