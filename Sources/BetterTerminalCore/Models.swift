@@ -212,7 +212,7 @@ public struct AppState: Codable, Sendable {
         workspaces = try c.decode([Workspace].self, forKey: .workspaces)
         activeWorkspaceID = try c.decodeIfPresent(UUID.self, forKey: .activeWorkspaceID) ?? workspaces.first?.id
         themeMode = try c.decodeIfPresent(ThemeMode.self, forKey: .themeMode) ?? .system
-        themeID = Self.migratedThemeID(try c.decodeIfPresent(String.self, forKey: .themeID) ?? "default")
+        themeID = try c.decodeIfPresent(String.self, forKey: .themeID) ?? "default"
         terminalFontSize = try c.decodeIfPresent(Double.self, forKey: .terminalFontSize) ?? 13
         restoreTerminalText = try c.decodeIfPresent(Bool.self, forKey: .restoreTerminalText) ?? true
         confirmCloseRunning = try c.decodeIfPresent(Bool.self, forKey: .confirmCloseRunning) ?? true
@@ -224,11 +224,6 @@ public struct AppState: Codable, Sendable {
         quickTerminalEnabled = try c.decodeIfPresent(Bool.self, forKey: .quickTerminalEnabled) ?? false
         quickTerminalHotkey = try c.decodeIfPresent(String.self, forKey: .quickTerminalHotkey) ?? "ctrlGrave"
         rightClickCopies = try c.decodeIfPresent(Bool.self, forKey: .rightClickCopies) ?? false
-    }
-
-    /// Built-in themes removed when the iTerm-style schemes arrived map to their closest replacement.
-    public static func migratedThemeID(_ id: String) -> String {
-        ["mist": "github", "sage": "gruvbox", "rose": "rosepine", "lavender": "catppuccin", "sand": "solarized"][id] ?? id
     }
 
     public static func fresh() -> AppState {

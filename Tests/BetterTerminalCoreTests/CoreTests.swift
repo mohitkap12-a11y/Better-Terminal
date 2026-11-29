@@ -50,16 +50,6 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(loaded.themeMode, .dark)
     }
 
-    func testRemovedThemeIDsMigrate() throws {
-        let s1 = try tempStore()
-        var state = AppState.fresh()
-        state.themeID = "lavender"
-        try s1.saveState(state)
-        XCTAssertEqual(try WorkspaceStore(directory: s1.directory).loadState().themeID, "catppuccin")
-        XCTAssertEqual(AppState.migratedThemeID("nord"), "nord")
-        XCTAssertEqual(AppState.migratedThemeID("custom-x"), "custom-x")
-    }
-
     func testHistoryPersistsNewestFirstAndSearch() throws {
         let s = try tempStore()
         let tab = UUID()

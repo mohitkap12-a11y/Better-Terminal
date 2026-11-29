@@ -119,7 +119,7 @@ public struct ExportSettings: Codable, Sendable, Equatable {
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         themeMode = try? c.decodeIfPresent(ThemeMode.self, forKey: .themeMode)
-        themeID = (try? c.decodeIfPresent(String.self, forKey: .themeID))?.map(AppState.migratedThemeID)
+        themeID = try? c.decodeIfPresent(String.self, forKey: .themeID)
         terminalFontSize = try? c.decodeIfPresent(Double.self, forKey: .terminalFontSize)
         terminalFontFamily = try? c.decodeIfPresent(String.self, forKey: .terminalFontFamily)
         restoreTerminalText = try? c.decodeIfPresent(Bool.self, forKey: .restoreTerminalText)
