@@ -45,7 +45,7 @@ A quick tour. Each feature links to its full page.
 
 ## Look and feel
 
-**[Themes](themes.html)**: eight built-in palettes in light and dark, plus import of iTerm2, Ghostty and kitty colour schemes. Any monospaced font.
+**[Themes](themes.html)**: sixteen built-in themes in light and dark: soft palettes plus Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula and Nord, plus import of iTerm2, Ghostty and kitty colour schemes. Any monospaced font.
 
 **[Updates](install.html#updates)** are built in, with a Stable and a Beta channel.
 

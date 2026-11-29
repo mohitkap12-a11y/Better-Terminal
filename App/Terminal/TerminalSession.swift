@@ -252,7 +252,7 @@ final class SwiftTermSession: NSObject, TerminalSession, LocalProcessTerminalVie
         let key = "\(theme.id)|\(theme.background(scheme))|\(scheme == .dark)|\(fontSize)|\(fontFamily)"
         guard key != appliedKey else { return }
         appliedKey = key
-        if let ansi = theme.ansi, ansi.count == 16 {
+        if let ansi = theme.ansi(scheme), ansi.count == 16 {
             view.installColors(ansi.map { hex in
                 let (r, g, b) = ThemeImport.rgb(hex) ?? (0, 0, 0)
                 return SwiftTerm.Color(red: UInt16(r * 65535), green: UInt16(g * 65535), blue: UInt16(b * 65535))
