@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Added
+- **Export and import.** Settings ▸ Data ▸ Export… saves settings, imported themes, workspace templates, saved commands and workspaces (tabs, layouts, folders) to a zip file; tick what to include. Import… reads one back: pick the categories and **Merge** (add, skip duplicates) or **Replace** (asks first when it would close your tabs). Command history and terminal text are never exported.
+
 ### Changed
 - **Built-in themes** are now well-known terminal schemes, each in light and dark with its 16 ANSI colours: Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula and Nord, plus Default and Black. Mist, Sage, Rose, Lavender and Sand were removed; if you used one you get GitHub, Gruvbox, Rosé Pine, Catppuccin or Solarized.
 

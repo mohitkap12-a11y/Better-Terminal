@@ -33,6 +33,7 @@ The logs never contain commands or terminal text.
 - Turn off **Resume on relaunch** to stop saving terminal text (turning it off also deletes the saved text).
 - **Saved terminal text ▸ Clear** deletes snapshots at any time.
 - Closing a tab deletes its history and text; deleting a workspace deletes those of all its tabs.
+- **Settings ▸ Data ▸ Export…** writes settings, themes, templates, saved commands and workspaces to a zip file you choose. It never includes history or terminal text. See [Settings](settings.html#data).
 - To remove everything, quit the app and delete the two folders above.
 
 ## What leaves your Mac
