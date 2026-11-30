@@ -82,7 +82,10 @@ jobs:
         run: |
           set -euo pipefail
           MAX=2.35
-          for f in $(find dist/linux-unpacked -name '*.node'); do
+          # Linux (ELF) binaries only: node-pty also ships macOS and Windows prebuilds that objdump can't read.
+          files="$(find dist/linux-unpacked -name '*.node' -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print)"
+          [ -n "$files" ] || { echo "::error::no Linux native modules found"; exit 1; }
+          for f in $files; do
             need="$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
             echo "$f needs glibc $need"
             [ "$(printf '%s\n%s\n' "$need" "$MAX" | sort -V | tail -1)" = "$MAX" ] || { echo "::error::$f needs glibc $need (> $MAX): it would not load on older distros"; exit 1; }
