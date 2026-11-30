@@ -46,7 +46,9 @@ jobs:
         include:
           - os: windows-latest
             platform: win
-          - os: ubuntu-latest
+          # Oldest supported runner: native modules link against its glibc (2.35), so the build runs on
+          # Ubuntu 22.04+, Debian 12+, Fedora 36+... (ubuntu-latest produced a node-pty needing glibc 2.42).
+          - os: ubuntu-22.04
             platform: linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -75,6 +77,16 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder --${{ matrix.platform }} --publish never
+      - name: Native modules run on older Linux (glibc 2.35 or earlier)
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          MAX=2.35
+          for f in $(find dist/linux-unpacked -name '*.node'); do
+            need="$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
+            echo "$f needs glibc $need"
+            [ "$(printf '%s\n%s\n' "$need" "$MAX" | sort -V | tail -1)" = "$MAX" ] || { echo "::error::$f needs glibc $need (> $MAX): it would not load on older distros"; exit 1; }
+          done
       - name: Smoke test the packaged app (Linux)
         if: matrix.platform == 'linux'
         run: |

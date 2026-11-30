@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Fixed
+- **Linux:** the 0.4.0 AppImage, .deb and .rpm stopped at launch with “Failed to load native module: pty.node” on anything older than the newest distros. The terminal library is now built against glibc 2.35 (Ubuntu 22.04 and later), and CI fails if a Linux build needs a newer glibc.
+
 ## [0.4.0] - 2026-11-30
 Windows and Linux, well-known themes, and export / import. Release notes shown in the update window: [docs/release-notes/v0.4.0.md](docs/release-notes/v0.4.0.md).
 

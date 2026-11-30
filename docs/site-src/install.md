@@ -9,7 +9,7 @@ order: 2
 
 - **macOS** 14 (Sonoma) or later, Apple silicon or Intel.
 - **Windows** 10 or 11, 64-bit.
-- **Linux** 64-bit (x86_64): any distro for the AppImage, Ubuntu / Debian for the .deb, Fedora / RHEL / openSUSE for the .rpm.
+- **Linux** 64-bit (x86_64) with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10 or newer): the AppImage for any such distro, the .deb for Ubuntu / Debian, the .rpm for Fedora / RHEL / openSUSE.
 
 ## Install on macOS
 
