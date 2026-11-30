@@ -5,12 +5,14 @@
 <h1 align="center">Better Terminal</h1>
 
 <p align="center">
-  A fast, native macOS terminal with workspaces, pane layouts and per-tab history,<br>
+  A fast terminal for macOS, Windows and Linux with workspaces, pane layouts and per-tab history,<br>
   that remembers where you left off.
 </p>
 
 <p align="center">
-  <a href="https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.dmg"><b>Download for macOS</b></a> ·
+  <a href="https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.dmg"><b>macOS</b></a> ·
+  <a href="https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal-Setup.exe"><b>Windows</b></a> ·
+  <a href="https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.AppImage"><b>Linux</b></a> ·
   <a href="https://mohitkap12-a11y.github.io/Better-Terminal/">Website</a> ·
   <a href="https://github.com/mohitkap12-a11y/Better-Terminal/releases">Releases</a>
 </p>
@@ -18,6 +20,8 @@
 <p align="center">
   <a href="https://github.com/mohitkap12-a11y/Better-Terminal/actions/workflows/ci.yml"><img src="https://github.com/mohitkap12-a11y/Better-Terminal/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Windows-10%2B-lightgrey" alt="Windows 10+">
+  <img src="https://img.shields.io/badge/Linux-x86__64-lightgrey" alt="Linux x86_64">
   <img src="https://img.shields.io/badge/Swift-5.9-orange" alt="Swift 5.9">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
@@ -54,6 +58,8 @@
 
 ## Install
 
+### macOS
+
 **Homebrew**
 
 ```bash
@@ -66,6 +72,25 @@ brew install --cask mohitkap12-a11y/better-terminal/better-terminal
 2. Drag **Better Terminal** to Applications.
 
 Requires macOS 14 Sonoma or later. Apple silicon and Intel.
+
+### Windows
+
+Download and run [BetterTerminal-Setup.exe](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal-Setup.exe) (Windows 10 / 11, 64-bit). It is not code-signed yet: if SmartScreen warns, click **More info ▸ Run anyway**.
+
+### Linux (x86_64)
+
+| Package | Install |
+| --- | --- |
+| [AppImage](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.AppImage) | `chmod +x BetterTerminal.AppImage && ./BetterTerminal.AppImage` |
+| [.deb](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal_amd64.deb) | `sudo apt install ./better-terminal_amd64.deb` |
+| [.rpm](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal.x86_64.rpm) | `sudo dnf install ./better-terminal.x86_64.rpm` |
+
+On Windows and Linux the ⌘ shortcuts are **Ctrl+Shift** (Ctrl+Shift+T new tab, Ctrl+Shift+K palette, F1 for all). See [Windows and Linux](https://mohitkap12-a11y.github.io/Better-Terminal/docs/windows-linux.html).
+
+### Codebases
+
+- `App/`, `Sources/`: the native macOS app (Swift, SwiftUI, SwiftTerm).
+- `desktop/`: the Windows and Linux app (Electron, xterm.js, node-pty). Same features, themes, state format and shell-integration protocol. See [desktop/README.md](desktop/README.md).
 
 ## Keyboard shortcuts
 

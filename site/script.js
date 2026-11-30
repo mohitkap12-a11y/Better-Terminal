@@ -74,3 +74,24 @@
     });
   });
 })();
+
+// Download buttons follow the visitor's system (macOS DMG, Windows installer or Linux AppImage)
+(function () {
+  var ua = navigator.userAgent || '', plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  var os = /Win/i.test(plat) || /Windows/i.test(ua) ? 'win'
+    : /Android|iPhone|iPad/i.test(ua) ? null
+    : /Linux|X11|CrOS/i.test(plat + ' ' + ua) ? 'linux' : 'mac';
+  if (!os) return;
+  var base = 'https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/';
+  var map = {
+    mac: { file: 'BetterTerminal.dmg', label: 'Download for macOS', meta: 'macOS 14+ · Apple silicon &amp; Intel · signed and notarized', other: 'Windows &amp; Linux' },
+    win: { file: 'BetterTerminal-Setup.exe', label: 'Download for Windows', meta: 'Windows 10 and 11 · 64-bit', other: 'macOS &amp; Linux' },
+    linux: { file: 'BetterTerminal.AppImage', label: 'Download for Linux', meta: 'AppImage for any 64-bit distro · .deb and .rpm below', other: 'macOS &amp; Windows' }
+  }[os];
+  document.querySelectorAll('[data-os-download]').forEach(function (a) { a.href = base + map.file; });
+  document.querySelectorAll('[data-os-label]').forEach(function (e) { e.textContent = map.label; });
+  document.querySelectorAll('[data-os-meta]').forEach(function (e) { e.innerHTML = map.meta; });
+  var other = document.querySelector('#hero-dl + .btn'); if (other) other.innerHTML = map.other;
+  if (os !== 'mac') document.querySelectorAll('.hero .mac-only').forEach(function (e) { e.hidden = true; });
+  var card = document.getElementById('plat-' + os); if (card) card.classList.add('mine');
+})();

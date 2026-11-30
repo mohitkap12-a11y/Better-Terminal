@@ -26,6 +26,14 @@ libghostty remains the target: its embedding API is unstable upstream, so swap i
 ## Shell integration
 zsh/bash/fish hook scripts (Core `ShellIntegration`) are written to `Application Support/BetterTerminal/shell-integration` and loaded via ZDOTDIR / `--rcfile` / `--init-command`. They append events (command, exit code, cwd) to a per-tab file under `events/`, which the app tails -> `ShellEvent` -> `CommandTracker` -> `HistoryEntry`. (SwiftTerm exposes no OSC hooks, and this keeps integration engine-independent.) User rc files are sourced first.
 
+## Windows and Linux (`desktop/`)
+Separate codebase: Electron + xterm.js (renderer) + node-pty (ConPTY on Windows). Kept in step with the Swift app on purpose:
+- `src/core/` ports `BetterTerminalCore` to JS (layout, state, themes, tracker, prompt payloads) and is unit-tested (`npm test`).
+- `state.json` uses the same field names as `AppState`; history is the same JSONL per tab.
+- Shell integration uses the same event-file protocol (`S`/`D`/`C` lines, `$BT_EVENT_FILE`) with the same zsh/bash/fish hooks, plus PowerShell.
+- A feature added to one app needs adding to the other; `docs/site-src/windows-linux.md` lists the deliberate differences.
+- Release: `release.yml` calls `desktop.yml` after the macOS job; it builds on windows-latest and ubuntu-latest, smoke-tests the packaged app (`--smoke-test`) and uploads the installers and electron-updater feeds to the same release.
+
 ## Roadmap
 1. [x] Core models, persistence, tests, CI
 2. [x] App shell: window, workspace rail, tab bar, themes, settings

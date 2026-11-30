@@ -1,0 +1,142 @@
+{
+  "name": "better-terminal",
+  "productName": "Better Terminal",
+  "version": "0.3.0",
+  "description": "A modern terminal with workspaces, pane layouts and per-tab history.",
+  "homepage": "https://mohitkap12-a11y.github.io/Better-Terminal/",
+  "author": {
+    "name": "Better Terminal",
+    "email": "noreply@github.com"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/addon-serialize": "^0.14.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron-updater": "^6.8.11",
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.better.terminal",
+    "productName": "Better Terminal",
+    "executableName": "better-terminal",
+    "copyright": "Copyright \u00a9 Better Terminal contributors",
+    "artifactName": "BetterTerminal-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/**/*.{md,map,ts,mts}",
+      "!node_modules/**/{test,tests,docs,example,examples}/**",
+      "node_modules/node-pty/build/Release/*.node",
+      "node_modules/node-pty/build/Release/spawn-helper"
+    ],
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mohitkap12-a11y",
+        "repo": "Better-Terminal"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Better Terminal",
+      "artifactName": "BetterTerminal-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "rpm",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "System;TerminalEmulator",
+      "icon": "build/icon.png",
+      "synopsis": "A terminal with workspaces, pane layouts and per-tab history",
+      "maintainer": "Better Terminal <noreply@github.com>",
+      "vendor": "Better Terminal",
+      "desktop": {
+        "entry": {
+          "Name": "Better Terminal",
+          "Comment": "Terminal with workspaces, pane layouts and per-tab history",
+          "Categories": "System;TerminalEmulator;",
+          "Keywords": "terminal;shell;console;command;prompt;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "appImage": {
+      "artifactName": "BetterTerminal-${version}-${arch}.AppImage"
+    },
+    "deb": {
+      "artifactName": "better-terminal_${version}_amd64.deb",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "rpm": {
+      "artifactName": "better-terminal-${version}.x86_64.rpm"
+    }
+  },
+  "desktopName": "com.better.terminal.desktop"
+}

@@ -1,0 +1,150 @@
+name: Windows & Linux
+# Builds the Windows and Linux app (desktop/: Electron + xterm.js + node-pty) and, for a release tag, attaches
+#   BetterTerminal-Setup.exe, BetterTerminal.AppImage, better-terminal_amd64.deb, better-terminal.x86_64.rpm
+# (fixed names the website links to via releases/latest/download/...) plus versioned copies, the electron-updater
+# feeds (latest.yml, latest-linux.yml) and SHA256SUMS-windows-linux.txt to that tag's GitHub release.
+#
+# - Pull requests / pushes touching desktop/: test + build + smoke test, nothing published.
+# - Called by release.yml after the macOS release exists: publishes to that tag.
+# - Run by hand (Actions ▸ Windows & Linux ▸ Run workflow, tag e.g. v0.3.0): builds the current branch with that
+#   version and attaches the files to the existing release of that tag (to add them to a release made before this
+#   workflow existed).
+on:
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the Windows and Linux builds to (e.g. v0.3.0)"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: ubuntu-latest
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm xvfb
+      - run: npm ci
+      - run: npm test
+      - name: Set the version from the tag
+        if: env.TAG != ''
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-.+)?$ ]] || { echo "::error::'$TAG' is not a vX.Y.Z tag"; exit 1; }
+          npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+      - name: Build (unsigned)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --${{ matrix.platform }} --publish never
+      - name: Smoke test the packaged app (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          xvfb-run -a dist/linux-unpacked/better-terminal --no-sandbox --smoke-test "$RUNNER_TEMP/smoke.txt" --profile-dir "$RUNNER_TEMP/profile" &
+          for i in $(seq 1 60); do [ -f "$RUNNER_TEMP/smoke.txt" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/smoke.txt" || { echo "no result"; cat "$RUNNER_TEMP/profile/app.log" 2>/dev/null; exit 1; }
+          grep -q '^PASS' "$RUNNER_TEMP/smoke.txt"
+      - name: Smoke test the packaged app (Windows, PowerShell)
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'smoke.txt'
+          $exe = (Get-ChildItem 'dist\win-unpacked\*.exe' | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $exe -ArgumentList '--smoke-test', $out, '--profile-dir', (Join-Path $env:RUNNER_TEMP 'profile') -PassThru
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $out); $i++) { Start-Sleep 1 }
+          if (-not (Test-Path $out)) { Get-Content (Join-Path $env:RUNNER_TEMP 'profile\app.log') -ErrorAction SilentlyContinue; throw 'no result' }
+          Get-Content $out
+          if (-not (Select-String -Path $out -Pattern '^PASS' -Quiet)) { throw 'smoke test failed' }
+      - name: Versionless copies (stable download links) and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          V="$(node -p "require('../package.json').version")"
+          if [ "${{ matrix.platform }}" = win ]; then
+            cp "BetterTerminal-Setup-$V.exe" BetterTerminal-Setup.exe
+            FILES="BetterTerminal-Setup-$V.exe BetterTerminal-Setup.exe"
+          else
+            cp "BetterTerminal-$V-x86_64.AppImage" BetterTerminal.AppImage
+            cp "better-terminal_${V}_amd64.deb" better-terminal_amd64.deb
+            cp "better-terminal-$V.x86_64.rpm" better-terminal.x86_64.rpm
+            FILES="BetterTerminal-$V-x86_64.AppImage BetterTerminal.AppImage better-terminal_${V}_amd64.deb better-terminal_amd64.deb better-terminal-$V.x86_64.rpm better-terminal.x86_64.rpm"
+          fi
+          sha256sum $FILES > "SHA256SUMS-${{ matrix.platform }}.txt"
+          cat "SHA256SUMS-${{ matrix.platform }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: better-terminal-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+            desktop/dist/*.blockmap
+            desktop/dist/latest*.yml
+            desktop/dist/SHA256SUMS-*.txt
+
+  publish:
+    if: inputs.tag != ''
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Combine checksums
+        run: |
+          cat out/SHA256SUMS-win.txt out/SHA256SUMS-linux.txt > out/SHA256SUMS-windows-linux.txt
+          rm out/SHA256SUMS-win.txt out/SHA256SUMS-linux.txt
+          ls -la out
+      - name: Attach to the release
+        # gh release upload adds files only; the title, notes and pre-release / latest flags stay as the macOS job set them.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::No release for $TAG. Publish the macOS release first (push the tag)."; exit 1; }
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

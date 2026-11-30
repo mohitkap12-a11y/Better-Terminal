@@ -237,3 +237,20 @@ footer a { color:var(--muted); text-decoration:none; } footer a:hover { color:va
 .brew .copy.done { color:var(--accent-2); border-color:var(--accent-2); }
 .dl .brew { margin:14px 0 6px; }
 @media (max-width:560px) { .brew { font-size:12.5px; padding-left:14px; } }
+
+/* Download: one card per platform */
+.platforms { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; text-align:left; margin-top:8px; }
+.plat { background:var(--card); border:1px solid var(--line-strong); border-radius:20px; padding:22px; display:flex; flex-direction:column; gap:12px; }
+.plat.mine { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.plat h3 { display:flex; align-items:center; gap:10px; margin:0; font-size:20px; }
+.plat h3 svg { width:22px; height:22px; }
+.plat p { margin:0 !important; font-size:14px; color:var(--muted); max-width:none !important; }
+.plat .btn { justify-content:center; }
+.plat .alt { display:flex; gap:8px; flex-wrap:wrap; }
+.plat .alt .btn { flex:1; font-size:13.5px; padding-left:12px; padding-right:12px; }
+.plat small { color:var(--faint); font-size:12.5px; line-height:1.5; }
+.plat small code { font-size:11.5px; }
+.plat .brew { margin:0; font-size:12px; padding-left:12px; }
+.plat .brew .copy { padding:6px 10px; font-size:12px; }
+@media (max-width:980px) { .platforms { grid-template-columns:1fr; } }
+[hidden] { display:none !important; }
