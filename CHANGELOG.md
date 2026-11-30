@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Fixed
+- **Windows:** collapsing/expanding the sidebar stuttered. Terminals no longer refit and resize the pty on every animation frame; they refit once when the animation ends, and pty resizes are coalesced.
+
 ## [0.4.2] - 2026-11-30
 Windows and Linux fixes. Release notes shown in the update window: [docs/release-notes/v0.4.2.md](docs/release-notes/v0.4.2.md).
 
