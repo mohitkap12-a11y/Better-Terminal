@@ -84,7 +84,7 @@
     if (to >= 0) s.workspaces.splice(to, 0, w); else s.workspaces.push(w);
     return true;
   }
-  /** Moves a tab into a workspace, before `targetTab` (or to the end). A source left empty keeps a fresh tab. */
+  /** Moves a tab into a workspace, before `targetTab` (or to the end). A source left empty is removed. */
   function moveTab(s, tabID, wsID, targetTab, home) {
     const src = s.workspaces.find(w => w.tabs.some(t => t.id === tabID));
     const dst = s.workspaces.find(w => w.id === wsID);
@@ -92,10 +92,14 @@
     const i = src.tabs.findIndex(t => t.id === tabID);
     const [tab] = src.tabs.splice(i, 1);
     if (src.activeTabID === tabID) src.activeTabID = (src.tabs[i] || src.tabs[src.tabs.length - 1] || {}).id || null;
-    if (!src.tabs.length) { const t = newTab(home, 'Terminal 1'); src.tabs.push(t); src.activeTabID = t.id; }
     const j = targetTab ? dst.tabs.findIndex(t => t.id === targetTab) : -1;
     if (j >= 0) dst.tabs.splice(j, 0, tab); else dst.tabs.push(tab);
     dst.activeTabID = tab.id;
+    // A workspace emptied by the move goes away (no leftover placeholder tab); the last workspace keeps a fresh tab.
+    if (!src.tabs.length) {
+      if (s.workspaces.length > 1) s.workspaces = s.workspaces.filter(w => w !== src);
+      else { const t = newTab(home, 'Terminal 1'); src.tabs.push(t); src.activeTabID = t.id; }
+    }
     return true;
   }
   function swapTabs(ws, a, b) {

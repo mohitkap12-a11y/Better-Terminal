@@ -34,6 +34,8 @@ kbd, .kbd { font: 11px/1 var(--ui-font); color: var(--muted); background: var(--
 /* ------------------------------------------------------------------ sidebar */
 #sidebar { width: var(--sidebar-w); flex: none; background: var(--sidebar); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; min-height: 0; position: relative; transition: width .22s cubic-bezier(.4,0,.2,1); user-select: none; }
 #sidebar.rail { width: 64px; }
+#sidebar.peek { position: absolute; left: 0; top: 0; bottom: 0; z-index: 40; box-shadow: 6px 0 24px rgba(0,0,0,.35); }
+#sidebar.peek ~ #main { margin-left: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 16px 14px 10px; }
 .brand img { width: 32px; height: 32px; }
 .brand b { display: block; font-size: 13.5px; }
