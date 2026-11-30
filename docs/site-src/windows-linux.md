@@ -25,6 +25,7 @@ The Mac's ⌘ shortcuts are **Ctrl+Shift** here, so Ctrl+C, Ctrl+D, Ctrl+R and t
 | Find / next / previous | Ctrl+Shift+F / F3 / Shift+F3 |
 | Copy / paste | Ctrl+Shift+C / Ctrl+Shift+V |
 | Copy last command output | Ctrl+Shift+O |
+| Previous / next command | Ctrl+Shift+[ / Ctrl+Shift+] |
 | Broadcast input | Ctrl+Shift+B |
 | Toggle sidebar | Ctrl+Shift+S |
 | Rename tab | F2 or double-click |
@@ -33,6 +34,22 @@ The Mac's ⌘ shortcuts are **Ctrl+Shift** here, so Ctrl+C, Ctrl+D, Ctrl+R and t
 | Quick terminal | Ctrl+` (change it in Settings ▸ Quick terminal) |
 
 On Windows, Ctrl+C also copies when text is selected (and sends Ctrl+C to the shell when nothing is), and Ctrl+V pastes, like Windows Terminal.
+
+## Command blocks {#blocks}
+
+Each command you run gets a bar in the margin: green when it succeeded, red when it failed. Click the bar to copy the command's output, copy the command, select the output, run it again or save it. Ctrl+Shift+[ and Ctrl+Shift+] jump to the previous and next command. Needs shell integration (see Shells below).
+
+## SSH profiles {#ssh}
+
+Settings ▸ SSH keeps hosts (user, port, key file and extra options such as `-J jumphost`) and can import the hosts in `~/.ssh/config`. Open one from Ctrl+Shift+K (type “ssh”): a new tab runs `ssh` for you. A tab opened from a profile connects to the same host again after you relaunch (switch off in Settings ▸ SSH). Passwords and keys stay with your ssh setup.
+
+## Settings file {#settings-file}
+
+The settings you can change in the app are also in `settings.json`: `~/.config/better-terminal/settings.json` on Linux (`$XDG_CONFIG_HOME` is respected), `%APPDATA%\better-terminal\settings.json` on Windows. Edit it in any editor and the app applies the change as soon as you save; changes made in the app are written back. A file with a mistake is reported in a toast and left alone until you fix it. Settings ▸ Data ▸ Settings file shows it in your file manager.
+
+## Images and ligatures {#images}
+
+Inline images (iTerm2 `imgcat` and Sixel, for example `chafa --format=sixels`) are shown in the terminal; switch them off in Settings ▸ Terminal. Settings ▸ Appearance has a font ligatures switch, which needs a font that has them (Fira Code, JetBrains Mono, Cascadia Code).
 
 ## Shells {#shells}
 

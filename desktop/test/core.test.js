@@ -134,3 +134,60 @@ test('git branchFor reads HEAD, worktree files and detached heads', () => {
   assert.equal(branchFor(wt), 'wtb');
   assert.equal(branchFor(fs.mkdtempSync(path.join(os.tmpdir(), 'btnogit-'))), null);
 });
+
+const Ssh = require('../src/core/ssh');
+const SF = require('../src/core/settingsfile');
+const Ver = require('../src/core/version');
+
+test('ssh: command line and validation', () => {
+  assert.equal(Ssh.command({ host: 'example.com' }), 'ssh example.com');
+  assert.equal(Ssh.command({ host: 'h', user: 'me', port: '2222', identityFile: '~/.ssh/id ed' }), "ssh -p 2222 -i '~/.ssh/id ed' me@h");
+  assert.equal(Ssh.command({ host: 'h', identityFile: 'C:\\Users\\me\\key file' }, true), 'ssh -i "C:\\Users\\me\\key file" h');
+  assert.equal(Ssh.command({ host: 'h', extraArgs: '-J jump\n' }), 'ssh -J jump h');
+  // injection and option smuggling are refused
+  for (const host of ['a;rm -rf /', '-oProxyCommand=x', 'a b', '$(x)', '']) assert.equal(Ssh.command({ host }), null, host);
+  assert.equal(Ssh.command({ host: 'h', user: '-x' }), null);
+  assert.equal(Ssh.command({ host: 'h', user: 'a;b' }), null);
+  assert.equal(Ssh.normalize({ host: 'h', port: '99999' }).port, null);
+  assert.equal(Ssh.normalize({ host: 'h', user: 'u' }).name, 'u@h');
+});
+test('ssh: ~/.ssh/config hosts', () => {
+  const hosts = Ssh.parseConfig(`# c\nHost web db\n  HostName 10.0.0.1\n  User deploy\n  Port 2200\nHost *\n  ForwardAgent yes\nHost git.example !bad *.x\n  IdentityFile ~/.ssh/git\nMatch host foo\n  User no\n`);
+  assert.deepEqual(hosts.map(h => h.alias), ['web', 'db', 'git.example']);
+  assert.equal(hosts[0].user, 'deploy'); assert.equal(hosts[1].port, 2200); assert.equal(hosts[2].identityFile, '~/.ssh/git');
+  assert.equal(Ssh.command(Ssh.fromConfigHost(hosts[0])), 'ssh web');
+});
+test('settings file: parse, validate, apply, paths', () => {
+  const ok = SF.parse('{"terminalFontSize": 15, "themeMode": "dark", "fontLigatures": true, "bogus": 1}');
+  assert.deepEqual(ok.values, { terminalFontSize: 15, themeMode: 'dark', fontLigatures: true });
+  assert.deepEqual(ok.ignored, ['bogus']);
+  const bad = SF.parse('{"terminalFontSize": 999, "themeMode": "neon", "shellPath": "/bin/zsh"}');
+  assert.deepEqual(bad.values, { shellPath: '/bin/zsh' }); assert.equal(bad.errors.length, 2);
+  assert.equal(SF.parse('{oops').values, null);
+  assert.equal(SF.parse('[1]').values, null);
+  const st = ST.normalize({}, '/h');
+  assert.deepEqual(SF.apply(st, ok.values), ['terminalFontSize', 'themeMode', 'fontLigatures']);
+  assert.deepEqual(SF.apply(st, ok.values), []);
+  assert.deepEqual(SF.parse(SF.serialize(st)).values, SF.extract(st)); // round trip
+  assert.equal(SF.filePath('linux', {}, '/home/u'), '/home/u/.config/better-terminal/settings.json');
+  assert.equal(SF.filePath('linux', { XDG_CONFIG_HOME: '/x' }, '/home/u'), '/x/better-terminal/settings.json');
+  assert.equal(SF.filePath('win32', { APPDATA: 'C:\\A' }, 'C:\\U').replace(/\\/g, '/'), 'C:/A/better-terminal/settings.json');
+  assert.equal(SF.filePath('linux', {}, '/h', '/data'), '/data/settings.json');
+});
+test('settings file: written file reads back and survives edits', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-set-')), f = path.join(dir, 'sub', 'settings.json');
+  const st = ST.normalize({ terminalFontSize: 17 }, '/h');
+  SF.writeFile(f, SF.serialize(st));
+  assert.equal(SF.parse(fs.readFileSync(f, 'utf8')).values.terminalFontSize, 17);
+  fs.rmSync(dir, { recursive: true });
+});
+test('state: new defaults', () => {
+  const s = ST.normalize({}, '/h');
+  assert.equal(s.fontLigatures, false); assert.equal(s.inlineImages, true); assert.equal(s.sshReconnect, true); assert.deepEqual(s.sshProfiles, []);
+  assert.deepEqual(ST.normalize({ sshProfiles: 'x' }, '/h').sshProfiles, []);
+});
+test('version: newer check for the .deb/.rpm update notice', () => {
+  assert.ok(Ver.isNewer('0.5.0', '0.4.2')); assert.ok(Ver.isNewer('v1.0.0', '0.9.9')); assert.ok(Ver.isNewer('0.4.10', '0.4.9'));
+  assert.ok(!Ver.isNewer('0.4.2', '0.4.2')); assert.ok(!Ver.isNewer('0.4.1', '0.4.2')); assert.ok(!Ver.isNewer('junk', '0.4.2'));
+  assert.ok(Ver.isNewer('0.5.0', '0.5.0-beta.1')); assert.ok(!Ver.isNewer('0.5.0-beta.1', '0.5.0'));
+});

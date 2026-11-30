@@ -53,6 +53,7 @@
 - **Quick terminal.** A global key (`⌃`` by default) pops up a small terminal in the bottom-right corner, in the folder you were in. `Esc` hides it.
 - **Right-click menu and links.** Copy, paste, open link, find, split; links underline on hover. `⌥⌘C` copies the last command's output.
 - **Colour themes.** Default, Mist, Sage, Rose, Lavender, Sand, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula, Nord and Black, each in light and dark with its ANSI palette. System follows macOS. Import iTerm2, Ghostty and kitty themes, and pick any monospaced font.
+- **Windows and Linux extras.** Command blocks (a margin bar per command, click to copy its output, jump between commands), SSH profiles with `~/.ssh/config` import, a hand-editable `settings.json` that reloads instantly, inline images and font ligatures.
 - **Updates built in** ([Sparkle](https://sparkle-project.org)), Stable by default or Beta in Settings.
 - **Private.** No account and no telemetry; the only network call is the update check.
 
