@@ -361,9 +361,24 @@ function render(opts = {}) {
   window.bt.setTitle(`${t ? t.title : ''} — ${ws().name} — Better Terminal`);
 }
 
+let sidebarPeek = false, peekTimer = null;
+function setPeek(on) {
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => { if (sidebarPeek !== on && (on ? S.sidebarCollapsed : true)) { sidebarPeek = on; renderSidebar(); } }, on ? 150 : 250);
+}
+{
+  const sbEl = document.getElementById('sidebar');
+  sbEl.addEventListener('mouseenter', () => setPeek(true));
+  sbEl.addEventListener('mouseleave', () => setPeek(false));
+  sbEl.addEventListener('dragenter', () => setPeek(true));
+  sbEl.addEventListener('dragleave', e => { if (!sbEl.contains(e.relatedTarget)) setPeek(false); });
+  sbEl.addEventListener('drop', () => setPeek(false));
+}
 function renderSidebar() {
   const sb = $('#sidebar');
-  sb.classList.toggle('rail', !!S.sidebarCollapsed);
+  const rail = !!S.sidebarCollapsed && !sidebarPeek;
+  sb.classList.toggle('rail', rail);
+  sb.classList.toggle('peek', !!S.sidebarCollapsed && sidebarPeek);
   sb.innerHTML = '';
   sb.append(
     h('div', { class: 'brand' }, h('img', { src: '../../build/icon.png', alt: '' }),
@@ -397,7 +412,7 @@ function renderSidebar() {
 function workspaceRow(w, i) {
   const active = w.id === S.activeWorkspaceID;
   const el = h('div', { class: 'ws' + (active ? ' active' : '') + (w.collapsed ? ' folded' : '') });
-  const row = h('div', { class: 'ws-row', draggable: 'true', title: S.sidebarCollapsed ? w.name : null },
+  const row = h('div', { class: 'ws-row', draggable: 'true', title: S.sidebarCollapsed && !sidebarPeek ? w.name : null },
     h('span', { class: 'ws-badge', style: `background:${w.colorHex}` }, (w.name.trim()[0] || 'W').toUpperCase()),
     h('span', { class: 'ws-name' }, w.name),
     w.broadcast && h('span', { class: 'ws-bc', title: 'Broadcasting input', html: icon('broadcast', 13) }),
@@ -420,7 +435,7 @@ function workspaceRow(w, i) {
     else if (tid) { e.preventDefault(); if (ST.moveTab(S, tid, w.id, null, INFO.home)) { S.activeWorkspaceID = w.id; commit(); } }
   });
   el.append(row);
-  if (!w.collapsed && !S.sidebarCollapsed) {
+  if (!w.collapsed && (!S.sidebarCollapsed || sidebarPeek)) {
     const tl = h('div', { class: 'tabs-list' });
     for (const t of w.tabs) tl.append(tabRow(w, t));
     el.append(tl);
@@ -576,7 +591,7 @@ async function closeWorkspace(w) {
   commit(); focusTab(activeTab().id);
 }
 function toggleBroadcast() { const w = ws(); w.broadcast = !w.broadcast; commit({ light: true }); toast(w.broadcast ? 'Broadcast on: typing goes to every pane in this workspace' : 'Broadcast off'); }
-function toggleSidebar() { S.sidebarCollapsed = !S.sidebarCollapsed; commit({ light: true }); setTimeout(() => allPanes().forEach(p => p.fitSoon()), 260); }
+function toggleSidebar() { sidebarPeek = false; S.sidebarCollapsed = !S.sidebarCollapsed; commit({ light: true }); setTimeout(() => allPanes().forEach(p => p.fitSoon()), 260); }
 function setLayout(l) { ws().layout = L.make(l.rows, l.columns); commit(); }
 function movePane(dir) {
   const w = ws(), i = w.tabs.findIndex(t => t.id === w.activeTabID);
@@ -659,7 +674,7 @@ function shortcut(e) {
   const cs = e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey;
   const c = e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
   if (cs) {
-    const code = e.code;
+    const code = e.key.startsWith('Arrow') ? e.key : e.code;
     if (/^Digit[1-9]$/.test(code)) return () => { const w = S.workspaces[+code.slice(5) - 1]; if (w) switchWorkspace(w.id); };
     switch (code) {
       case 'KeyT': return () => newTab();
