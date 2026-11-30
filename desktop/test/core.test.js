@@ -144,6 +144,11 @@ test('ssh: command line and validation', () => {
   assert.equal(Ssh.command({ host: 'h', user: 'me', port: '2222', identityFile: '~/.ssh/id ed' }), "ssh -p 2222 -i '~/.ssh/id ed' me@h");
   assert.equal(Ssh.command({ host: 'h', identityFile: 'C:\\Users\\me\\key file' }, true), 'ssh -i "C:\\Users\\me\\key file" h');
   assert.equal(Ssh.command({ host: 'h', extraArgs: '-J jump\n' }), 'ssh -J jump h');
+  // a synced settings file must not be able to run local commands
+  for (const identityFile of ['$(calc)', '`x`', 'a";calc;"', "a'b", 'a;b', 'a|b', 'a&b', '%COMSPEC%', 'a>b'])
+    for (const win of [false, true]) assert.equal(Ssh.command({ host: 'h', identityFile }, win), null, identityFile);
+  for (const extraArgs of ['-J a;calc', '-o ProxyCommand=calc', '-oLocalCommand=x', '$(x)', '-L 1:h:2 && calc', '`x`']) assert.equal(Ssh.command({ host: 'h', extraArgs }), null, extraArgs);
+  assert.equal(Ssh.command({ host: 'h', extraArgs: '-L 8080:localhost:80 -A' }), 'ssh -L 8080:localhost:80 -A h');
   // injection and option smuggling are refused
   for (const host of ['a;rm -rf /', '-oProxyCommand=x', 'a b', '$(x)', '']) assert.equal(Ssh.command({ host }), null, host);
   assert.equal(Ssh.command({ host: 'h', user: '-x' }), null);

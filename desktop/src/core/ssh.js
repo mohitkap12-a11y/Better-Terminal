@@ -4,6 +4,9 @@
   else root.BTSsh = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const HOST = /^[A-Za-z0-9._:%\-\[\]]+$/, USER = /^[A-Za-z0-9._\-]+$/;
+  // The profile may come from a synced or shared settings file, and its text is typed into a shell:
+  // allow only characters that no shell (sh, PowerShell, cmd) treats specially, and no options that run local commands.
+  const KEYFILE = /^[\w@+=:,./~\\ -]+$/, EXTRA = /^[\w@+=:,./~ -]+$/, RUNS_COMMANDS = /proxycommand|localcommand|permitlocalcommand|knownhostscommand/i;
 
   /** A clean profile, or null when it cannot be turned into a safe command. */
   function normalize(p) {
@@ -11,11 +14,14 @@
     const host = String(p.host || '').trim(), user = String(p.user || '').trim();
     if (!host || !HOST.test(host) || host.startsWith('-')) return null;
     if (user && (!USER.test(user) || user.startsWith('-'))) return null;
+    const identityFile = String(p.identityFile || '').trim(), extraArgs = String(p.extraArgs || '').replace(/[\r\n]+/g, ' ').trim();
+    if (identityFile && !KEYFILE.test(identityFile)) return null;
+    if (extraArgs && (!EXTRA.test(extraArgs) || RUNS_COMMANDS.test(extraArgs))) return null;
     let port = p.port === '' || p.port == null ? null : parseInt(p.port, 10);
     if (port != null && !(port >= 1 && port <= 65535)) port = null;
     return {
       id: p.id || '', name: String(p.name || '').trim() || (user ? `${user}@${host}` : host), host, user, port,
-      identityFile: String(p.identityFile || '').trim(), extraArgs: String(p.extraArgs || '').trim(), cwd: String(p.cwd || '').trim()
+      identityFile, extraArgs, cwd: String(p.cwd || '').trim()
     };
   }
   const quote = (s, win) => (win ? (/[\s&()^;,"]/.test(s) ? `"${s.replace(/"/g, '')}"` : s)
@@ -27,7 +33,7 @@
     const parts = ['ssh'];
     if (p.port) parts.push('-p', String(p.port));
     if (p.identityFile) parts.push('-i', quote(p.identityFile, win));
-    if (p.extraArgs) parts.push(p.extraArgs.replace(/[\r\n]+/g, ' '));
+    if (p.extraArgs) parts.push(p.extraArgs);
     parts.push(p.user ? `${p.user}@${p.host}` : p.host);
     return parts.join(' ');
   }

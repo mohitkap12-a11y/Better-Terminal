@@ -41,7 +41,7 @@ Each command you run gets a bar in the margin: green when it succeeded, red when
 
 ## SSH profiles {#ssh}
 
-Settings ▸ SSH keeps hosts (user, port, key file and extra options such as `-J jumphost`) and can import the hosts in `~/.ssh/config`. Open one from Ctrl+Shift+K (type “ssh”): a new tab runs `ssh` for you. A tab opened from a profile connects to the same host again after you relaunch (switch off in Settings ▸ SSH). Passwords and keys stay with your ssh setup.
+Settings ▸ SSH keeps hosts (user, port, key file and extra options such as `-J jumphost`) and can import the hosts in `~/.ssh/config`. Open one from Ctrl+Shift+K (type “ssh”): a new tab runs `ssh` for you. A tab opened from a profile connects to the same host again after you relaunch (switch off in Settings ▸ SSH). Passwords and keys stay with your ssh setup. For safety, key file and extra options accept plain characters only (no quotes, `$`, `;`, `&`, `|`) and options that run commands (`ProxyCommand`, `LocalCommand`) are refused; put those in `~/.ssh/config` and use the host alias.
 
 ## Settings file {#settings-file}
 
