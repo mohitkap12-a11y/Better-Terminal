@@ -172,7 +172,7 @@ test('settings file: parse, validate, apply, paths', () => {
   assert.equal(SF.filePath('linux', {}, '/home/u'), '/home/u/.config/better-terminal/settings.json');
   assert.equal(SF.filePath('linux', { XDG_CONFIG_HOME: '/x' }, '/home/u'), '/x/better-terminal/settings.json');
   assert.equal(SF.filePath('win32', { APPDATA: 'C:\\A' }, 'C:\\U').replace(/\\/g, '/'), 'C:/A/better-terminal/settings.json');
-  assert.equal(SF.filePath('linux', {}, '/h', '/data'), '/data/settings.json');
+  assert.equal(SF.filePath('linux', {}, '/h', '/data').replace(/\\/g, '/'), '/data/settings.json');
 });
 test('settings file: written file reads back and survives edits', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-set-')), f = path.join(dir, 'sub', 'settings.json');

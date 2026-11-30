@@ -18,8 +18,9 @@ const FIELDS = {
 /** Where the file lives; `dataDir` is used when given (tests, --profile-dir). */
 function filePath(platform = process.platform, env = process.env, home = os.homedir(), dataDir = null) {
   if (dataDir) return path.join(dataDir, 'settings.json');
-  if (platform === 'win32') return path.join(env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'better-terminal', 'settings.json');
-  return path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'better-terminal', 'settings.json');
+  const P = platform === 'win32' ? path.win32 : path.posix; // the paths of the system the file belongs to
+  if (platform === 'win32') return P.join(env.APPDATA || P.join(home, 'AppData', 'Roaming'), 'better-terminal', 'settings.json');
+  return P.join(env.XDG_CONFIG_HOME || P.join(home, '.config'), 'better-terminal', 'settings.json');
 }
 const extract = state => { const o = {}; for (const k of Object.keys(FIELDS)) if (state[k] !== undefined) o[k] = state[k]; return o; };
 const serialize = state => JSON.stringify(extract(state), null, 2) + '\n';
