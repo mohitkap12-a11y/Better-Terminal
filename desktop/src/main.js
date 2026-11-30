@@ -1,6 +1,6 @@
 // Better Terminal for Windows and Linux: main process.
 // Owns windows, shells (node-pty), the shell-event files, persistence, notifications, the quick terminal and updates.
-const { app, BrowserWindow, ipcMain, dialog, Menu, Notification, shell, globalShortcut, screen, clipboard, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, Notification, shell, globalShortcut, screen, clipboard, nativeTheme, net } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -8,6 +8,9 @@ const pty = require('node-pty');
 const Shell = require('./core/shell');
 const State = require('./core/state');
 const Git = require('./core/git');
+const SettingsFile = require('./core/settingsfile');
+const Ssh = require('./core/ssh');
+const Version = require('./core/version');
 const { parseJSONL } = require('./core/tracker');
 
 const args = process.argv.slice(1);
@@ -54,8 +57,50 @@ ipcMain.handle('state:load', () => (lastState = loadState()));
 ipcMain.on('state:save', (_e, s) => {
   lastState = s;
   try { writeAtomic(P.state, JSON.stringify(s, null, 2)); } catch (e) { log('save failed: ' + e.message); }
+  writeSettingsFile(s);
   applyQuickTerminalSettings();
   if (updater) updater.allowPrerelease = s.updateChannel === 'beta';
+});
+
+// ---------------------------------------------------------------- settings file (hand-editable, hot reloaded)
+const SETTINGS_FILE = SettingsFile.filePath(process.platform, process.env, HOME, PROFILE_DIR ? DATA : null);
+let settingsInvalid = false; // the file has a syntax error: leave it for the user to fix
+let settingsText = null; // what we last wrote or read, so our own writes are not read back as edits
+function writeSettingsFile(s) {
+  const text = SettingsFile.serialize(s);
+  if (text === settingsText || settingsInvalid) return;
+  // Never overwrite edits made in the file that we have not read yet.
+  try { if (fs.readFileSync(SETTINGS_FILE, 'utf8') !== settingsText && settingsText != null) return; } catch { /* missing: write it */ }
+  try { SettingsFile.writeFile(SETTINGS_FILE, text); settingsText = text; } catch (e) { log('settings file: ' + e.message); }
+}
+/** Reads the file into `state`. Returns { changed, errors }; a missing file is created from the state. */
+function readSettingsFile(state) {
+  let text;
+  try { text = fs.readFileSync(SETTINGS_FILE, 'utf8'); } catch { writeSettingsFile(state); return { changed: [], errors: [] }; }
+  if (text === settingsText) return { changed: [], errors: [] };
+  settingsText = text;
+  const r = SettingsFile.parse(text);
+  settingsInvalid = !r.values;
+  if (!r.values) return { changed: [], errors: r.errors };
+  return { changed: SettingsFile.apply(state, r.values), errors: r.errors };
+}
+function watchSettingsFile() {
+  fs.watchFile(SETTINGS_FILE, { interval: 700, persistent: false }, () => {
+    if (!lastState || !mainWin) return;
+    const r = readSettingsFile(lastState);
+    if (r.errors.length) mainWin.webContents.send('settings:file', { error: r.errors.join(' ') });
+    if (r.changed.length) {
+      try { writeAtomic(P.state, JSON.stringify(lastState, null, 2)); } catch { /* ignore */ }
+      applyQuickTerminalSettings();
+      if (updater) updater.allowPrerelease = lastState.updateChannel === 'beta';
+      mainWin.webContents.send('settings:file', { state: lastState, changed: r.changed });
+    }
+  });
+}
+ipcMain.handle('settings:path', () => SETTINGS_FILE);
+ipcMain.on('settings:reveal', () => { try { if (!fs.existsSync(SETTINGS_FILE)) writeSettingsFile(lastState || loadState()); } catch { /* ignore */ } shell.showItemInFolder(SETTINGS_FILE); });
+ipcMain.handle('ssh:config', () => {
+  try { return Ssh.parseConfig(fs.readFileSync(path.join(HOME, '.ssh', 'config'), 'utf8')); } catch { return []; }
 });
 
 // ---------------------------------------------------------------- shells
@@ -367,10 +412,25 @@ function applyQuickTerminalSettings() {
 ipcMain.handle('quick:keyStatus', () => ({ registered: quickKey }));
 
 // ---------------------------------------------------------------- updates (electron-updater, GitHub releases)
-let updater = null, updateState = { status: 'idle' };
+let updater = null, manualUpdateCheck = null, updateState = { status: 'idle' };
 function sendUpdate(s) { updateState = s; if (mainWin) mainWin.webContents.send('update:state', s); }
 function setupUpdater() {
   if (!app.isPackaged || SMOKE_FILE) { updateState = { status: 'disabled', message: 'Updates are off in development builds.' }; return; }
+  // .deb and .rpm installs cannot replace themselves: look for a newer release and point to the download.
+  if (process.platform === 'linux' && !process.env.APPIMAGE) {
+    manualUpdateCheck = async () => {
+      sendUpdate({ status: 'checking' });
+      try {
+        const r = await net.fetch('https://api.github.com/repos/mohitkap12-a11y/Better-Terminal/releases/latest', { headers: { 'User-Agent': 'BetterTerminal', Accept: 'application/vnd.github+json' } });
+        if (!r.ok) throw new Error('GitHub answered ' + r.status);
+        const j = await r.json(), latest = String(j.tag_name || '').replace(/^v/, '');
+        sendUpdate(Version.isNewer(latest, app.getVersion()) ? { status: 'available', version: latest, url: j.html_url } : { status: 'current', checkedAt: Date.now() });
+      } catch (e) { sendUpdate({ status: 'error', message: String(e.message || e).split('\n')[0] }); }
+    };
+    setTimeout(manualUpdateCheck, 8000);
+    setInterval(manualUpdateCheck, 6 * 3600 * 1000);
+    return;
+  }
   try {
     updater = require('electron-updater').autoUpdater;
     updater.autoDownload = true;
@@ -387,7 +447,7 @@ function setupUpdater() {
   } catch (e) { updateState = { status: 'error', message: e.message }; }
 }
 ipcMain.handle('update:state', () => updateState);
-ipcMain.on('update:check', () => { if (updater) updater.checkForUpdates().catch(() => {}); });
+ipcMain.on('update:check', () => { if (manualUpdateCheck) manualUpdateCheck(); else if (updater) updater.checkForUpdates().catch(() => {}); });
 ipcMain.on('update:install', () => { if (updater) { closingForReal = true; updater.quitAndInstall(); } });
 
 // ---------------------------------------------------------------- lifecycle
@@ -398,7 +458,11 @@ else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     lastState = loadState();
+    const fromFile = readSettingsFile(lastState);
+    if (fromFile.changed.length) { try { writeAtomic(P.state, JSON.stringify(lastState, null, 2)); } catch { /* ignore */ } }
     createMain();
+    watchSettingsFile();
+    if (fromFile.errors.length) mainWin.webContents.once('did-finish-load', () => mainWin.webContents.send('settings:file', { error: fromFile.errors.join(' ') }));
     applyQuickTerminalSettings();
     setupUpdater();
   });

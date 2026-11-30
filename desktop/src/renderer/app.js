@@ -4,7 +4,9 @@
 const { Terminal } = window;
 const FitAddon = window.FitAddon.FitAddon, SearchAddon = window.SearchAddon.SearchAddon;
 const WebLinksAddon = window.WebLinksAddon.WebLinksAddon, SerializeAddon = window.SerializeAddon.SerializeAddon;
-const L = window.BTLayout, TH = window.BTThemes, PR = window.BTPrompt, ST = window.BTState, TR = window.BTTracker;
+const L = window.BTLayout, TH = window.BTThemes, PR = window.BTPrompt, ST = window.BTState, TR = window.BTTracker, SSH = window.BTSsh;
+const ImageAddon = window.ImageAddon && window.ImageAddon.ImageAddon;
+let LigaturesAddon = null; // loaded on first use (ES module)
 const icon = window.ICONS;
 const QUICK = location.hash === '#quick';
 
@@ -80,6 +82,7 @@ function applyTheme() {
     p.term.options.theme = xt;
     p.term.options.fontFamily = fontFamily();
     p.term.options.fontSize = S.terminalFontSize;
+    p.applyFeatures();
     p.fitSoon();
   }
 }
@@ -98,7 +101,7 @@ class Pane {
     this.spawned = false;
     this.opened = false;
     this.kind = 'other';
-    this.promptMarkers = [];
+    this.blocks = [];        // finished and running commands: { start, end, command, exit, deco }
     this.lastOutput = null;
     this.quick = !!opts.quick;
     this.term = new Terminal({
@@ -116,7 +119,22 @@ class Pane {
     this.term.onTitleChange(t => this.shellTitle(t));
     this.term.attachCustomKeyEventHandler(e => keyFromTerminal(e, this));
     this.search.onDidChangeResults && this.search.onDidChangeResults(r => this.findCount && (this.findCount.textContent = r.resultCount ? `${r.resultIndex + 1} of ${r.resultCount}` : 'No results'));
+    this.imageAddon = null; this.ligAddon = null;
     this.buildDom();
+  }
+
+  /** Inline images and font ligatures follow the settings; loaded or removed without a restart. */
+  async applyFeatures() {
+    const t = this.term;
+    if (S.inlineImages && ImageAddon && !this.imageAddon && this.opened) {
+      try { this.imageAddon = new ImageAddon({ sixelSupport: true, iipSupport: true, pixelLimit: 16777216, storageLimit: 64 }); t.loadAddon(this.imageAddon); } catch (e) { this.imageAddon = null; }
+    } else if (!S.inlineImages && this.imageAddon) { try { this.imageAddon.dispose(); } catch { /* ignore */ } this.imageAddon = null; }
+    if (S.fontLigatures && !this.ligAddon && this.opened) {
+      try {
+        if (!LigaturesAddon) LigaturesAddon = (await import('../../node_modules/@xterm/addon-ligatures/lib/addon-ligatures.mjs')).LigaturesAddon;
+        if (S.fontLigatures && !this.ligAddon) { this.ligAddon = new LigaturesAddon(); t.loadAddon(this.ligAddon); }
+      } catch (e) { this.ligAddon = null; if (!this.ligWarned) { this.ligWarned = true; toast('Ligatures need a font with ligatures installed (Fira Code, JetBrains Mono…)'); } }
+    } else if (!S.fontLigatures && this.ligAddon) { try { this.ligAddon.dispose(); } catch { /* ignore */ } this.ligAddon = null; }
   }
 
   buildDom() {
@@ -161,6 +179,7 @@ class Pane {
     if (this.opened) return;
     this.opened = true;
     this.term.open(this.body);
+    this.applyFeatures();
     this.fitSoon();
   }
   fitSoon() {
@@ -195,11 +214,10 @@ class Pane {
     if (!r.ok) { this.term.write(`\r\n\x1b[31m${r.error}\x1b[0m\r\n`); this.exited = true; this.showExited(); return; }
     this.spawned = true; this.exited = false; this.kind = r.kind;
     this.fitSoon();
-    if (this.tab.startupCommand) {
-      const cmd = this.tab.startupCommand;
-      this.tab.startupCommand = null; save();
-      setTimeout(() => this.run(cmd), 700);
-    }
+    let startup = this.tab.startupCommand;
+    if (startup) { this.tab.startupCommand = null; save(); }
+    else if (restore && S.sshReconnect && this.tab.sshProfileID) startup = sshCommandFor(this.tab.sshProfileID); // back to the same host after a relaunch
+    if (startup) setTimeout(() => this.run(startup), 700);
   }
   restart() {
     if (this.exitedEl) { this.exitedEl.remove(); this.exitedEl = null; }
@@ -236,10 +254,12 @@ class Pane {
       this.tracker.started(ev.command);
       this.running = this.tracker.isRunning;
       this.cmdStartLine = this.lineNow();
+      this.beginBlock(ev.command);
       renderSoon();
     } else if (ev.type === 'finish') {
       const entry = this.tracker.finished(ev.exit);
       this.running = false;
+      this.finishBlock(ev.exit);
       if (entry) {
         this.failed = entry.exitCode != null && entry.exitCode !== 0;
         this.history.push(entry);
@@ -251,6 +271,7 @@ class Pane {
       }
       renderSoon();
     } else if (ev.type === 'cwd') {
+      this.closeBlock();
       const now = this.lineNow();
       if (this.pendingOutput && this.pendingOutput.start != null) {
         this.lastOutput = this.textBetween(this.pendingOutput.start + 1, now - 1);
@@ -263,6 +284,78 @@ class Pane {
       }
     }
   }
+  // ---- command blocks: a marker on each command's line, a coloured bar in the margin, jump and select helpers.
+  beginBlock(command) {
+    if (this.quick || this.term.buffer.active.type === 'alternate') return;
+    // The shell reports the command once Enter was pressed, so the cursor is already on the line below the command.
+    const buf = this.term.buffer.active, cur = buf.getLine(buf.baseY + buf.cursorY);
+    const below = cur && !cur.translateToString(true).trim() && buf.baseY + buf.cursorY > 0;
+    const start = this.term.registerMarker(below ? -1 : 0);
+    if (!start) return;
+    this.blocks.push({ start, end: null, command, exit: null, deco: null });
+    if (this.blocks.length > 300) { const b = this.blocks.shift(); this.disposeBlock(b); }
+  }
+  finishBlock(exit) {
+    const b = this.blocks[this.blocks.length - 1];
+    if (!b || b.exit !== null || b.end) return;
+    b.exit = exit == null ? 0 : exit;
+    b.pendingEnd = true;
+  }
+  /** Called when the next prompt is about to show: the output ends on the line above the cursor. */
+  closeBlock() {
+    const b = this.blocks[this.blocks.length - 1];
+    if (!b || !b.pendingEnd) return;
+    b.pendingEnd = false;
+    b.end = this.term.registerMarker(-1);
+    try {
+      b.deco = this.term.registerDecoration({ marker: b.start, x: 0, width: 1, height: Math.max(1, (b.end ? b.end.line : b.start.line) - b.start.line + 1) });
+      if (b.deco) b.deco.onRender(el => {
+        el.classList.add('block-bar', b.exit ? 'bad' : 'ok');
+        el.title = (b.exit ? `Failed (exit ${b.exit}) · ` : '') + 'click for actions';
+        el.onclick = ev => { ev.stopPropagation(); this.blockMenu(b); };
+      });
+    } catch { /* decorations unavailable */ }
+  }
+  disposeBlock(b) { try { if (b.deco) b.deco.dispose(); if (b.start) b.start.dispose(); if (b.end) b.end.dispose(); } catch { /* ignore */ } }
+  liveBlocks() { return this.blocks.filter(b => b.start && !b.start.isDisposed && b.start.line >= 0); }
+  outputOf(b) {
+    const end = b.end && !b.end.isDisposed ? b.end.line : this.lineNow();
+    return this.textBetween(b.start.line + 1, end);
+  }
+  /** Scrolls to the previous (-1) or next (+1) command. */
+  jumpBlock(dir) {
+    const top = this.term.buffer.active.viewportY, bs = this.liveBlocks();
+    const target = dir < 0 ? [...bs].reverse().find(b => b.start.line < top) : bs.find(b => b.start.line > top);
+    if (!target) { toast(dir < 0 ? 'No earlier command' : 'No later command'); return; }
+    this.term.scrollToLine(Math.max(0, target.start.line - 1));
+    this.flashBlock(target);
+  }
+  flashBlock(b) { if (b.deco && b.deco.element) { b.deco.element.classList.remove('flash'); void b.deco.element.offsetWidth; b.deco.element.classList.add('flash'); } }
+  /** The command whose output is on screen at the top of the viewport (or the last one). */
+  currentBlock() {
+    const top = this.term.buffer.active.viewportY, bs = this.liveBlocks();
+    return [...bs].reverse().find(b => b.start.line <= top + 1) || bs[bs.length - 1] || null;
+  }
+  selectOutput(b) {
+    b = b || this.liveBlocks().filter(x => x.end).pop();
+    if (!b || !b.end) { toast(this.kind === 'other' ? 'Needs shell integration (PowerShell, bash, zsh or fish)' : 'No finished command yet'); return; }
+    const a = b.start.line + 1, z = b.end.line;
+    if (z < a) { toast('That command printed nothing'); return; }
+    this.term.selectLines(a, z);
+  }
+  async blockMenu(b) {
+    const out = this.outputOf(b);
+    const c = await window.bt.menu([
+      { id: 'out', label: 'Copy output', enabled: !!out }, { id: 'cmd', label: 'Copy command' }, { id: 'sel', label: 'Select output', enabled: !!out },
+      { type: 'separator' }, { id: 'again', label: 'Run again' }, { id: 'save', label: 'Save command' }]);
+    if (c === 'out') { window.bt.copy(out); toast('Copied the output'); }
+    else if (c === 'cmd') window.bt.copy(b.command);
+    else if (c === 'sel') this.selectOutput(b);
+    else if (c === 'again') this.run(b.command);
+    else if (c === 'save') { toast(ST.toggleSaved(S, b.command) ? 'Saved' : 'Removed'); save(); }
+    this.term.focus();
+  }
+
   lineNow() { const b = this.term.buffer.active; return b.baseY + b.cursorY; }
   textBetween(a, b) {
     const buf = this.term.buffer.active, out = [];
@@ -334,6 +427,19 @@ class Pane {
 function quotePath(p) {
   if (isWin()) return /[\s&()^;,]/.test(p) ? `"${p}"` : p;
   return /^[\w@%+=:,./-]+$/.test(p) ? p : `'${p.replace(/'/g, `'\\''`)}'`;
+}
+// ---- SSH profiles
+const sshProfile = id => (S.sshProfiles || []).find(p => p.id === id);
+function sshCommandFor(id) { const p = sshProfile(id); return p ? SSH.command(p, isWin()) : null; }
+/** Opens a profile in a new tab of the current workspace. */
+function openSsh(profile) {
+  const cmd = SSH.command(profile, isWin());
+  if (!cmd) { toast('That profile has an invalid host, user or port'); return; }
+  const w = ws();
+  const t = ST.addTab(w, profile.cwd || (activeTab() && activeTab().cwd) || INFO.home);
+  t.title = profile.name || profile.host; t.hasCustomTitle = true; t.startupCommand = cmd; t.sshProfileID = profile.id || null;
+  route = 'terminal';
+  commit(); focusTab(t.id);
 }
 function wsOf(tabID) { const f = ST.findTab(S, tabID); return f && f.ws; }
 function paneFor(tab) {
@@ -741,6 +847,8 @@ function shortcut(e) {
       case 'KeyB': return () => toggleBroadcast();
       case 'KeyS': return () => toggleSidebar();
       case 'KeyO': return () => activePane() && activePane().copyLastOutput();
+      case 'BracketLeft': return () => activePane() && activePane().jumpBlock(-1);
+      case 'BracketRight': return () => activePane() && activePane().jumpBlock(1);
       case 'KeyC': return () => copySelection(activePane());
       case 'KeyV': return async () => activePane() && activePane().paste(await window.bt.paste());
       case 'KeyA': return () => activePane() && activePane().term.selectAll();
@@ -961,6 +1069,11 @@ async function openPalette(startMode = 0) {
     add('Terminal', 'Command history', toggleHistory, 'Ctrl+Shift+H');
     add('Terminal', 'Find in terminal', () => openFind(activePane()), 'Ctrl+Shift+F');
     add('Terminal', 'Copy last command output', () => activePane().copyLastOutput(), 'Ctrl+Shift+O');
+    add('Terminal', 'Select last command output', () => activePane().selectOutput());
+    add('Terminal', 'Jump to previous command', () => activePane().jumpBlock(-1), 'Ctrl+Shift+[');
+    add('Terminal', 'Jump to next command', () => activePane().jumpBlock(1), 'Ctrl+Shift+]');
+    for (const sp of S.sshProfiles || []) add('SSH', `SSH: ${sp.name || sp.host}`, () => openSsh(sp));
+    add('SSH', 'SSH profiles…', () => { route = 'settings'; settingsSection = 'ssh'; commit(); });
     add('Terminal', 'Clear terminal', () => activePane().term.clear());
     add('Terminal', 'Bigger text', () => setFontSize(S.terminalFontSize + 1), 'Ctrl+=');
     add('Terminal', 'Smaller text', () => setFontSize(S.terminalFontSize - 1), 'Ctrl+-');
@@ -1022,7 +1135,7 @@ const SHORTCUTS = [
     ['Pane layout', 'Ctrl+Shift+L', () => openLayoutPicker($('#layout-btn'))], ['Broadcast typing to all panes', 'Ctrl+Shift+B', toggleBroadcast], ['Swap two panes', 'drag header']]],
   ['Search and history', [['Command palette', 'Ctrl+Shift+K', () => openPalette()], ['Palette: Actions ⇄ Commands', '← →'], ['Command history (this tab)', 'Ctrl+Shift+H', toggleHistory],
     ['Find in terminal', 'Ctrl+Shift+F', () => openFind(activePane())], ['Find next / previous', 'F3 / Shift+F3']]],
-  ['Terminal', [['Copy / paste', 'Ctrl+Shift+C / V'], ['Copy last command output', 'Ctrl+Shift+O', () => activePane().copyLastOutput()], ['Bigger / smaller text', 'Ctrl+= / Ctrl+-'],
+  ['Terminal', [['Copy / paste', 'Ctrl+Shift+C / V'], ['Copy last command output', 'Ctrl+Shift+O', () => activePane().copyLastOutput()], ['Previous / next command', 'Ctrl+Shift+[ / ]'], ['Bigger / smaller text', 'Ctrl+= / Ctrl+-'],
     ['Quick terminal', 'Ctrl+` (changeable)'], ['Open a link', 'click'], ['Keyboard shortcuts', 'F1'], ['Settings', 'Ctrl+,', () => { route = 'settings'; commit(); }]]]
 ];
 function openShortcuts() {
@@ -1064,7 +1177,7 @@ function walkthrough() {
 }
 
 // ==================================================================== settings
-const SECTIONS = [['general', 'General'], ['appearance', 'Appearance'], ['terminal', 'Terminal'], ['quick', 'Quick terminal'], ['notifications', 'Notifications'],
+const SECTIONS = [['general', 'General'], ['appearance', 'Appearance'], ['terminal', 'Terminal'], ['ssh', 'SSH'], ['quick', 'Quick terminal'], ['notifications', 'Notifications'],
   ['templates', 'Templates'], ['commands', 'Saved commands'], ['data', 'Data'], ['updates', 'Updates'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
 function sw(checked, onchange) { const i = h('input', { type: 'checkbox', class: 'switch' }); i.checked = !!checked; i.addEventListener('change', () => onchange(i.checked)); return i; }
 function row(label, sub, control) { return h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, label, sub && h('small', null, sub)), control); }
@@ -1117,7 +1230,8 @@ async function renderSettings() {
       h('div', { class: 'card' },
         row('Appearance', 'System follows your desktop’s light or dark setting. Imported themes pick their own.', select([['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], S.themeMode, v => { set('themeMode', v, applyTheme); renderSettings(); })),
         row('Font', 'Any monospaced font installed on this computer.', h('span', null, fontIn, dl)),
-        row('Font size', 'Ctrl+= and Ctrl+- change it from the keyboard.', sizeIn)),
+        row('Font size', 'Ctrl+= and Ctrl+- change it from the keyboard.', sizeIn),
+        row('Font ligatures', 'Draw -> => != as single symbols. Needs a font with ligatures, such as Fira Code or JetBrains Mono.', sw(S.fontLigatures, v => set('fontLigatures', v, applyTheme)))),
       h('div', { class: 'card' }, h('div', { class: 'card-h' }, 'Theme'), themes,
         row('Import a theme', 'iTerm2 .itermcolors, Ghostty or kitty theme files.', h('button', { class: 'btn small', onclick: importThemes }, 'Import…'))));
   } else if (S_ === 'terminal') {
@@ -1130,7 +1244,33 @@ async function renderSettings() {
       h('div', { class: 'card' },
         row('Shell', 'History, the running spinner and “copy last output” work with PowerShell, bash, zsh and fish.', select(opts, S.shellPath || '', v => set('shellPath', v))),
         row('Other shell', 'Path to any program, with arguments if needed (for example wsl.exe -d Ubuntu).', custom),
+        row('Inline images', 'Show pictures sent by tools such as imgcat, chafa --format=sixels or yazi (iTerm2 and Sixel formats).', sw(S.inlineImages, v => set('inlineImages', v, applyTheme))),
         row('Restart the shell in this tab', null, h('button', { class: 'btn small', onclick: () => { const p = activePane(); window.bt.kill(p.id); setTimeout(() => p.restart(), 150); route = 'terminal'; commit(); } }, 'Restart'))));
+  } else if (S_ === 'ssh') {
+    const card = h('div', { class: 'card' });
+    S.sshProfiles = S.sshProfiles || [];
+    if (!S.sshProfiles.length) card.append(h('div', { class: 'empty' }, 'No profiles yet. Add one below, or import your ~/.ssh/config hosts.'));
+    for (const pr of S.sshProfiles) {
+      const bad = !SSH.command(pr, isWin());
+      const f = (key, ph, w) => { const i = h('input', { type: 'text', value: pr[key] == null ? '' : pr[key], placeholder: ph, spellcheck: 'false', style: `width:${w}px` }); i.addEventListener('change', () => { pr[key] = i.value.trim(); save(); renderSettings(); }); return i; };
+      card.append(h('div', { class: 'list-row', style: 'gap:6px;flex-wrap:wrap' },
+        f('name', 'Name', 120), f('user', 'user', 90), h('span', { class: 'faint' }, '@'), f('host', 'host or alias', 160), h('span', { class: 'faint' }, ':'), f('port', '22', 54),
+        f('identityFile', 'key file (optional)', 150), f('extraArgs', 'extra options, e.g. -J jump', 150),
+        bad && h('span', { class: 'bad', title: 'Host, user or port is not valid' }, 'invalid'),
+        h('button', { class: 'btn small primary', disabled: bad ? '' : null, onclick: () => openSsh(pr) }, 'Connect'),
+        h('button', { class: 'icon-btn', title: 'Delete', html: icon('trash', 14), onclick: () => { S.sshProfiles = S.sshProfiles.filter(x => x !== pr); save(); renderSettings(); } })));
+    }
+    const actions = h('div', { class: 'list-row', style: 'gap:8px' },
+      h('button', { class: 'btn small', onclick: () => { S.sshProfiles.push({ id: ST.uuid(), name: '', host: '', user: '', port: '', identityFile: '', extraArgs: '' }); save(); renderSettings(); } }, 'Add profile'),
+      h('button', { class: 'btn small', onclick: async () => {
+        const hosts = await window.bt.sshConfig(), have = new Set(S.sshProfiles.map(x => x.host));
+        const fresh = hosts.filter(x => !have.has(x.alias));
+        for (const x of fresh) S.sshProfiles.push(Object.assign({ id: ST.uuid() }, SSH.fromConfigHost(x)));
+        save(); renderSettings(); toast(hosts.length ? `Imported ${fresh.length} host${fresh.length === 1 ? '' : 's'} from ~/.ssh/config` : 'No hosts found in ~/.ssh/config');
+      } }, 'Import from ~/.ssh/config'));
+    card.append(actions);
+    body.append(h('h2', null, 'SSH'), h('p', { class: 'lead' }, 'Saved hosts open in a new tab with ssh. Find them in Ctrl+Shift+K (type “ssh”). Passwords and keys stay with your ssh setup; nothing is stored here but the host details.'),
+      card, h('div', { class: 'card' }, row('Reconnect after relaunch', 'A tab opened from a profile connects to the same host again when you reopen the app.', sw(S.sshReconnect, v => set('sshReconnect', v)))));
   } else if (S_ === 'quick') {
     const keyIn = h('input', { type: 'text', value: S.quickTerminalHotkey, spellcheck: 'false', style: 'width:180px', title: 'Click, then press the keys' });
     keyIn.addEventListener('keydown', e => {
@@ -1191,9 +1331,11 @@ async function renderSettings() {
     card.append(h('div', { class: 'list-row' }, add));
     body.append(h('h2', null, 'Saved commands'), h('p', { class: 'lead' }, 'Run them from Ctrl+Shift+K: press → twice. They run in whichever terminal has focus.'), card);
   } else if (S_ === 'data') {
+    const settingsPathText = (await window.bt.settingsPath()) + ' — edit it in any editor; changes apply right away.';
     body.append(h('h2', null, 'Data'), h('p', { class: 'lead' }, 'Everything stays on this computer. No account, no telemetry; the only network call is the update check.'),
       h('div', { class: 'card' },
         row('Data folder', INFO.dataDir, h('button', { class: 'btn small', onclick: () => window.bt.openPath(INFO.dataDir) }, 'Open')),
+        row('Settings file', settingsPathText, h('span', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn small', onclick: () => window.bt.revealSettings() }, 'Show'))),
         row('Export', 'Workspaces, templates, themes, saved commands, settings and history in one file.', h('button', { class: 'btn small', onclick: async () => { saveNow(); const r = await window.bt.exportData(); if (r.ok) toast('Exported'); } }, 'Export…')),
         row('Import', 'Replaces your workspaces and settings with the file’s. Running shells restart.', h('button', { class: 'btn small', onclick: importData }, 'Import…')),
         row('Clear saved terminal text', null, h('button', { class: 'btn small danger', onclick: async () => { await window.bt.snapDelete(null); toast('Cleared'); } }, 'Clear')),
@@ -1203,11 +1345,12 @@ async function renderSettings() {
   } else if (S_ === 'updates') {
     const u = updateInfo;
     const text = { idle: 'Not checked yet.', checking: 'Checking…', current: 'You have the latest version.', downloading: `Downloading ${u.version || ''}${u.percent != null ? ` (${u.percent}%)` : ''}…`,
-      ready: `Version ${u.version} is ready. It installs when you restart.`, error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
+      ready: `Version ${u.version} is ready. It installs when you restart.`, available: `Version ${u.version} is available. Download it and install it with your package manager.`, error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
     body.append(h('h2', null, 'Updates'), h('p', { class: 'lead' }, 'Better Terminal checks GitHub for new versions and installs them when you restart. (.deb and .rpm installs may need your package manager or a new download.)'),
       h('div', { class: 'card' },
         row(`Version ${INFO.version}`, text, h('span', { style: 'display:flex;gap:8px' },
           u.status === 'ready' ? h('button', { class: 'btn small primary', onclick: () => window.bt.installUpdate() }, 'Restart and update')
+            : u.status === 'available' ? h('button', { class: 'btn small primary', onclick: () => window.bt.openExternal(u.url || 'https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest') }, 'Download')
             : h('button', { class: 'btn small', onclick: () => window.bt.checkUpdates() }, 'Check now'),
           h('button', { class: 'btn small', onclick: () => window.bt.openExternal('https://github.com/mohitkap12-a11y/Better-Terminal/releases') }, 'Releases'))),
         row('Channel', 'Beta gets preview builds first.', select([['stable', 'Stable'], ['beta', 'Beta']], S.updateChannel, v => { set('updateChannel', v); window.bt.checkUpdates(); }))));
@@ -1263,8 +1406,16 @@ window.bt.onExit((id, code) => {
   renderSoon();
 });
 window.bt.onShellEvent((id, ev) => { const p = QUICK ? quickPane : terms.get(id); if (p && p.id === id) p.onShellEvent(ev); });
+window.bt.onSettingsFile(m => {
+  if (m.error) { toast('settings.json: ' + m.error); return; }
+  if (!m.state || QUICK) return;
+  // Take the edited settings, keep the workspaces and tabs as they are in the window.
+  for (const k of m.changed) S[k] = m.state[k];
+  applyTheme(); render(); if (route === 'settings') renderSettings();
+  toast('Settings reloaded from settings.json');
+});
 window.bt.onSystemTheme(d => { systemDark = d; applyTheme(); if (route === 'settings') renderSettings(); });
-window.bt.onUpdate(u => { updateInfo = u; if (route === 'settings' && settingsSection === 'updates') renderSettings(); if (u.status === 'ready') toast(`Update ${u.version} ready: it installs when you restart`); });
+window.bt.onUpdate(u => { updateInfo = u; if (route === 'settings' && settingsSection === 'updates') renderSettings(); if (u.status === 'ready') toast(`Update ${u.version} ready: it installs when you restart`); if (u.status === 'available') toast(`Version ${u.version} is available (Settings ▸ Updates)`); });
 window.bt.onBeforeClose(async bounds => {
   if (!QUICK) {
     const running = [...terms.values()].filter(p => p.running);

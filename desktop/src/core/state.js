@@ -21,7 +21,7 @@
     restoreTerminalText: true, confirmCloseRunning: true, notifyLongCommands: true, notifyAfterSeconds: 10,
     templates: [], customThemes: [], savedCommands: [], quickTerminalEnabled: false, quickTerminalHotkey: 'Control+`',
     rightClickCopies: false, shellPath: '', sidebarCollapsed: false, sidebarWidth: 232, updateChannel: 'stable',
-    seenWalkthrough: false
+    seenWalkthrough: false, fontLigatures: false, inlineImages: true, sshProfiles: [], sshReconnect: true
   };
 
   /** Tolerant load: fills defaults, drops broken pieces, guarantees one workspace with one tab. */
@@ -37,7 +37,7 @@
     });
     if (!s.workspaces.length) s.workspaces = [newWorkspace('Main', home)];
     if (!s.workspaces.some(w => w.id === s.activeWorkspaceID)) s.activeWorkspaceID = s.workspaces[0].id;
-    for (const k of ['templates', 'customThemes', 'savedCommands']) if (!Array.isArray(s[k])) s[k] = [];
+    for (const k of ['templates', 'customThemes', 'savedCommands', 'sshProfiles']) if (!Array.isArray(s[k])) s[k] = [];
     s.terminalFontSize = Math.min(32, Math.max(8, Number(s.terminalFontSize) || 13));
     if (!['system', 'light', 'dark'].includes(s.themeMode)) s.themeMode = 'system';
     s.quickTerminalHotkey = quickTerminalAccelerator(s.quickTerminalHotkey);

@@ -4,6 +4,19 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+Command blocks, SSH profiles, a settings file, inline images and ligatures on Windows and Linux. Release notes shown in the update window: [docs/release-notes/v0.5.0.md](docs/release-notes/v0.5.0.md).
+
+### Added
+- **Windows and Linux: command blocks.** Every command you run gets a coloured bar in the margin (green = succeeded, red = failed). Click it to copy the command's output, copy the command, select the output, run it again or save it. `Ctrl+Shift+[` and `Ctrl+Shift+]` jump to the previous / next command; Ctrl+Shift+K ▸ “Select last command output”. Needs shell integration (PowerShell, bash, zsh, fish).
+- **Windows and Linux: SSH profiles.** Settings ▸ SSH keeps hosts (user, port, key file, extra options) and imports your `~/.ssh/config`. Open one from Ctrl+Shift+K (type “ssh”) in a new tab. A tab opened from a profile connects to the same host again after a relaunch (can be turned off).
+- **Windows and Linux: settings file.** `settings.json` (`~/.config/better-terminal/` on Linux, `%APPDATA%\better-terminal\` on Windows) holds the settings you can change in the app. Edit it in any editor and the app applies the change right away; changes in the app are written back. Mistakes are reported and never overwritten.
+- **Windows and Linux: inline images** (iTerm2 `imgcat` and Sixel formats) and a **font ligatures** switch (Fira Code, JetBrains Mono…). Settings ▸ Terminal / Appearance.
+- **Linux .deb and .rpm: update notice.** Those installs cannot update themselves; Settings ▸ Updates now tells you when a newer release exists and links to the download.
+
+### Changed
+- The window's content security policy allows WebAssembly (for the Sixel decoder).
+
 ### Fixed
 - **Windows:** collapsing/expanding the sidebar stuttered. Terminals no longer refit and resize the pty on every animation frame; they refit once when the animation ends, and pty resizes are coalesced.
 

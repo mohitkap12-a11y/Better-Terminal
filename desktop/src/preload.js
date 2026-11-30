@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('bt', {
   saveState: s => ipcRenderer.send('state:save', s),
   gitBranch: cwd => ipcRenderer.invoke('git:branch', cwd),
   shells: () => ipcRenderer.invoke('shells:list'),
+  settingsPath: () => ipcRenderer.invoke('settings:path'),
+  revealSettings: () => ipcRenderer.send('settings:reveal'),
+  onSettingsFile: fn => on('settings:file', fn),
+  sshConfig: () => ipcRenderer.invoke('ssh:config'),
 
   spawn: o => ipcRenderer.invoke('pty:spawn', o),
   write: (id, d) => ipcRenderer.send('pty:write', id, d),

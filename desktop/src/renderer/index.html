@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:">
 <title>Better Terminal</title>
 <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css">
 <link rel="stylesheet" href="styles.css">
@@ -27,11 +27,13 @@
 <script src="../../node_modules/@xterm/addon-search/lib/addon-search.js"></script>
 <script src="../../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
 <script src="../../node_modules/@xterm/addon-serialize/lib/addon-serialize.js"></script>
+<script src="../../node_modules/@xterm/addon-image/lib/addon-image.js"></script>
 <script src="../core/layout.js"></script>
 <script src="../core/themes.js"></script>
 <script src="../core/prompt.js"></script>
 <script src="../core/state.js"></script>
 <script src="../core/tracker.js"></script>
+<script src="../core/ssh.js"></script>
 <script src="icons.js"></script>
 <script src="app.js"></script>
 </body>
