@@ -4,6 +4,14 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-30
+Windows and Linux fixes. Release notes shown in the update window: [docs/release-notes/v0.4.2.md](docs/release-notes/v0.4.2.md).
+
+### Fixed
+- **Linux:** Ctrl+Shift+Arrow typed characters like “D” into the terminal instead of moving between panes; arrows now match on the key name.
+- **Windows and Linux:** the collapsed sidebar expands on mouse hover (and when dragging a tab over it).
+- **Windows and Linux:** moving a workspace's last tab to another workspace left a placeholder tab behind; the emptied workspace is now removed.
+
 ## [0.4.1] - 2026-11-30
 Linux fixes. Release notes shown in the update window: [docs/release-notes/v0.4.1.md](docs/release-notes/v0.4.1.md).
 
