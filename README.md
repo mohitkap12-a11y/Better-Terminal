@@ -77,7 +77,7 @@ Requires macOS 14 Sonoma or later. Apple silicon and Intel.
 
 Download and run [BetterTerminal-Setup.exe](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal-Setup.exe) (Windows 10 / 11, 64-bit). It is not code-signed yet: if SmartScreen warns, click **More info ▸ Run anyway**.
 
-### Linux (x86_64)
+### Linux (x86_64, glibc 2.35+: Ubuntu 22.04, Debian 12, Fedora 36 or newer)
 
 | Package | Install |
 | --- | --- |

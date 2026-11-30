@@ -9,7 +9,7 @@ order: 2
 
 - **macOS** 14 (Sonoma) or later, Apple silicon or Intel.
 - **Windows** 10 or 11, 64-bit.
-- **Linux** 64-bit (x86_64) with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10 or newer): the AppImage for any such distro, the .deb for Ubuntu / Debian, the .rpm for Fedora / RHEL / openSUSE.
+- **Linux** 64-bit (x86_64) with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 10 or newer): the AppImage for any of those, the .deb for Ubuntu / Debian, the .rpm for Fedora / RHEL / openSUSE.
 
 ## Install on macOS
 
@@ -34,7 +34,7 @@ Pick one:
 
 | Package | Install |
 | --- | --- |
-| [AppImage](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.AppImage) (any distro) | `chmod +x BetterTerminal.AppImage`, then run it |
+| [AppImage](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.AppImage) (any distro with glibc 2.35+) | `chmod +x BetterTerminal.AppImage`, then run it |
 | [.deb](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal_amd64.deb) (Ubuntu, Debian, Mint) | `sudo apt install ./better-terminal_amd64.deb` |
 | [.rpm](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal.x86_64.rpm) (Fedora, RHEL, openSUSE) | `sudo dnf install ./better-terminal.x86_64.rpm` |
 
