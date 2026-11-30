@@ -16,6 +16,7 @@ let systemDark = true;
 let route = 'terminal';  // 'terminal' | 'settings'
 let settingsSection = 'general';
 let historyOpen = false;
+let sidebarAnimating = false, sidebarAnimTimer = null; // see toggleSidebar()
 let updateInfo = { status: 'idle' };
 const terms = new Map(); // tabID -> Pane
 
@@ -182,12 +183,22 @@ class Pane {
     this.fitSoon();
   }
   fitSoon() {
-    if (!this.opened) return;
+    // While the sidebar animates, #main changes width every frame. Refitting xterm and resizing
+    // the pty per frame is cheap on macOS but makes ConPTY on Windows repaint constantly and the
+    // animation stutter; endSidebarAnim() fits every pane once when the transition ends.
+    if (!this.opened || sidebarAnimating) return;
     cancelAnimationFrame(this.fitRaf);
     this.fitRaf = requestAnimationFrame(() => {
       if (!this.body.isConnected || this.el.parentNode === document.getElementById('park') || this.body.clientWidth < 20 || this.body.clientHeight < 20) return;
       try { this.fit.fit(); } catch { return; }
-      if (this.spawned) window.bt.resize(this.id, this.term.cols, this.term.rows);
+      if (!this.spawned || (this.term.cols === this.ptyCols && this.term.rows === this.ptyRows)) return;
+      // Coalesce pty resizes (window drags fire many): each one makes ConPTY redraw the screen.
+      clearTimeout(this.ptyResizeTimer);
+      this.ptyResizeTimer = setTimeout(() => {
+        if (!this.spawned) return;
+        this.ptyCols = this.term.cols; this.ptyRows = this.term.rows;
+        window.bt.resize(this.id, this.term.cols, this.term.rows);
+      }, 50);
     });
   }
 
@@ -197,7 +208,9 @@ class Pane {
       if (snap) this.term.write(snap.replace(/\n/g, '\r\n').replace(/\r\r\n/g, '\r\n') + '\r\n\x1b[2m── restored ──\x1b[0m\r\n');
     }
     this.history = this.quick ? [] : await window.bt.historyRead(this.id);
-    const r = await window.bt.spawn({ id: this.id, cwd: this.tab.cwd, cols: this.term.cols || 80, rows: this.term.rows || 24 });
+    const cols = this.term.cols || 80, rows = this.term.rows || 24;
+    const r = await window.bt.spawn({ id: this.id, cwd: this.tab.cwd, cols, rows });
+    this.ptyCols = cols; this.ptyRows = rows;
     if (!r.ok) { this.term.write(`\r\n\x1b[31m${r.error}\x1b[0m\r\n`); this.exited = true; this.showExited(); return; }
     this.spawned = true; this.exited = false; this.kind = r.kind;
     this.fitSoon();
@@ -721,7 +734,22 @@ async function closeWorkspace(w) {
   commit(); focusTab(activeTab().id);
 }
 function toggleBroadcast() { const w = ws(); w.broadcast = !w.broadcast; commit({ light: true }); toast(w.broadcast ? 'Broadcast on: typing goes to every pane in this workspace' : 'Broadcast off'); }
-function toggleSidebar() { sidebarPeek = false; S.sidebarCollapsed = !S.sidebarCollapsed; commit({ light: true }); setTimeout(() => allPanes().forEach(p => p.fitSoon()), 260); }
+function endSidebarAnim() {
+  if (!sidebarAnimating) return;
+  clearTimeout(sidebarAnimTimer);
+  sidebarAnimating = false;
+  document.body.classList.remove('sb-anim');
+  allPanes().forEach(p => p.fitSoon());
+}
+document.getElementById('sidebar').addEventListener('transitionend', e => { if (e.target.id === 'sidebar' && e.propertyName === 'width') endSidebarAnim(); });
+function toggleSidebar() {
+  sidebarPeek = false; S.sidebarCollapsed = !S.sidebarCollapsed;
+  sidebarAnimating = true;
+  document.body.classList.add('sb-anim');
+  clearTimeout(sidebarAnimTimer);
+  sidebarAnimTimer = setTimeout(endSidebarAnim, 400); // fallback if transitionend never fires
+  commit({ light: true });
+}
 function setLayout(l) { ws().layout = L.make(l.rows, l.columns); commit(); }
 function movePane(dir) {
   const w = ws(), i = w.tabs.findIndex(t => t.id === w.activeTabID);
