@@ -125,6 +125,7 @@ const posixish = (p, platform) => (platform === 'win32' ? p.replace(/\\/g, '/') 
 
 /** Program arguments and environment for a shell. `shell` may contain arguments only for 'other' (e.g. "wsl.exe"). */
 function launchSpec({ shell, cwd, baseEnv, integrationDir, eventFile, platform = process.platform }) {
+  const P = platform === 'win32' ? path.win32 : path.posix; // paths for the system the shell runs on
   const env = Object.assign({}, baseEnv);
   env.TERM = 'xterm-256color';
   env.COLORTERM = 'truecolor';
@@ -135,14 +136,14 @@ function launchSpec({ shell, cwd, baseEnv, integrationDir, eventFile, platform =
   switch (k) {
     case 'zsh':
       env.BT_USER_ZDOTDIR = baseEnv.ZDOTDIR || baseEnv.HOME || '';
-      env.ZDOTDIR = path.join(integrationDir, 'zsh');
+      env.ZDOTDIR = P.join(integrationDir, 'zsh');
       return { file: shell, args: ['-l'], env };
     case 'bash':
-      return { file: shell, args: ['--rcfile', posixish(path.join(integrationDir, 'bash', 'bashrc.sh'), platform), '-i'], env };
+      return { file: shell, args: ['--rcfile', posixish(P.join(integrationDir, 'bash', 'bashrc.sh'), platform), '-i'], env };
     case 'fish':
-      return { file: shell, args: ['--init-command', 'source ' + fishQuote(path.join(integrationDir, 'fish', 'bt.fish'))], env };
+      return { file: shell, args: ['--init-command', 'source ' + fishQuote(P.join(integrationDir, 'fish', 'bt.fish'))], env };
     case 'pwsh':
-      return { file: shell, args: ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', '. ' + psQuote(path.join(integrationDir, 'pwsh', 'bt.ps1'))], env };
+      return { file: shell, args: ['-NoLogo', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', '. ' + psQuote(P.join(integrationDir, 'pwsh', 'bt.ps1'))], env };
     default:
       return { file: shell, args: platform === 'win32' ? [] : ['-l'], env };
   }

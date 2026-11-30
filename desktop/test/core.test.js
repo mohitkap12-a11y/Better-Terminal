@@ -97,12 +97,13 @@ test('shell: kinds, launch specs, events', () => {
   assert.equal(Shell.kind('cmd.exe'), 'other');
   const bash = Shell.launchSpec({ shell: '/bin/bash', cwd: '/w', baseEnv: { HOME: '/h' }, integrationDir: '/i', eventFile: '/e', platform: 'linux' });
   assert.deepEqual(bash.args, ['--rcfile', '/i/bash/bashrc.sh', '-i']); assert.equal(bash.env.BT_EVENT_FILE, '/e'); assert.equal(bash.env.TERM, 'xterm-256color');
-  const zsh = Shell.launchSpec({ shell: '/bin/zsh', cwd: '/w', baseEnv: { HOME: '/h' }, integrationDir: '/i', eventFile: '/e' });
-  assert.equal(zsh.env.ZDOTDIR, path.join('/i', 'zsh')); assert.equal(zsh.env.BT_USER_ZDOTDIR, '/h');
+  const zsh = Shell.launchSpec({ shell: '/bin/zsh', cwd: '/w', baseEnv: { HOME: '/h' }, integrationDir: '/i', eventFile: '/e', platform: 'linux' });
+  assert.equal(zsh.env.ZDOTDIR, '/i/zsh'); assert.equal(zsh.env.BT_USER_ZDOTDIR, '/h');
   const gitbash = Shell.launchSpec({ shell: 'C:\\Git\\bin\\bash.exe', cwd: 'C:\\w', baseEnv: {}, integrationDir: 'C:\\i', eventFile: 'C:\\e\\x.events', platform: 'win32' });
   assert.equal(gitbash.env.BT_EVENT_FILE, 'C:/e/x.events');
+  assert.equal(gitbash.args[1], 'C:/i/bash/bashrc.sh');
   const ps = Shell.launchSpec({ shell: 'pwsh.exe', cwd: 'C:\\w', baseEnv: {}, integrationDir: "C:\\it's", eventFile: 'C:\\e', platform: 'win32' });
-  assert.ok(ps.args.includes('-NoExit')); assert.match(ps.args[ps.args.length - 1], /it''s/); assert.equal(ps.env.BT_EVENT_FILE, 'C:\\e');
+  assert.ok(ps.args.includes('-NoExit')); assert.equal(ps.args[ps.args.length - 1], ". 'C:\\it''s\\pwsh\\bt.ps1'"); assert.equal(ps.env.BT_EVENT_FILE, 'C:\\e');
   const b64 = s => Buffer.from(s).toString('base64');
   assert.deepEqual(Shell.parseEvent('S\t' + b64('echo hi')), { type: 'start', command: 'echo hi' });
   assert.deepEqual(Shell.parseEvent('D\t1\r'), { type: 'finish', exit: 1 });
