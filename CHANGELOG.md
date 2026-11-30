@@ -5,6 +5,7 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 ## [Unreleased]
 
 ### Added
+- **Windows and Linux.** Better Terminal now runs on Windows 10/11 (installer) and Linux x86_64 (AppImage, .deb, .rpm), with the same features: workspaces, pane layouts and splits, per-tab history, the command palette, find, resume on relaunch, quick terminal, templates, saved commands, broadcast input, notifications, themes and theme import, in-app updates. ⌘ shortcuts are Ctrl+Shift there. Shell integration adds PowerShell (5.1 and 7) alongside bash, zsh and fish. Code in `desktop/` (Electron, xterm.js, node-pty); built and attached to every release by `.github/workflows/desktop.yml`. The website's download buttons follow the visitor's system.
 - **Export and import.** Settings ▸ Data ▸ Export… saves settings, imported themes, workspace templates, saved commands and workspaces (tabs, layouts, folders) to a zip file; tick what to include. Import… reads one back: pick the categories and **Merge** (add, skip duplicates) or **Replace** (asks first when it would close your tabs). Command history and terminal text are never exported.
 - **Well-known themes.** Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub and Dracula join the built-in themes, each in light and dark with its 16 ANSI colours. Nord now has its ANSI colours in dark too.
 

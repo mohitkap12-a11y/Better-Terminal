@@ -231,3 +231,11 @@ jobs:
           cd "$RUNNER_TEMP/tap"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git diff --cached --quiet || { git commit -m "better-terminal ${VERSION}"; git push; }
+
+  # Windows and Linux builds (desktop/), attached to the same release once the macOS job has created it.
+  desktop:
+    needs: release
+    uses: ./.github/workflows/desktop.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

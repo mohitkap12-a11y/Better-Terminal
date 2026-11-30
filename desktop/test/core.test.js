@@ -1,0 +1,114 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const os = require('os'), fs = require('fs'), path = require('path');
+const L = require('../src/core/layout');
+const TH = require('../src/core/themes');
+const PR = require('../src/core/prompt');
+const ST = require('../src/core/state');
+const TR = require('../src/core/tracker');
+const Shell = require('../src/core/shell');
+
+test('layout: effective shrinks along the long side', () => {
+  assert.deepEqual(L.effective(L.make(1, 6), 5), { rows: 1, columns: 5 });
+  assert.deepEqual(L.effective(L.make(1, 6), 2), { rows: 1, columns: 2 });
+  assert.deepEqual(L.effective(L.make(2, 2), 3), { rows: 2, columns: 2 });
+  assert.deepEqual(L.effective(L.make(2, 2), 9), { rows: 2, columns: 2 });
+  assert.deepEqual(L.make(0, 99), { rows: 1, columns: 6 });
+});
+test('layout: growing and neighbours', () => {
+  assert.deepEqual(L.growing(L.make(1, 1), 2, 'right'), { rows: 1, columns: 2 });
+  assert.deepEqual(L.growing(L.make(1, 1), 2, 'down'), { rows: 2, columns: 1 });
+  assert.deepEqual(L.growing(L.make(2, 2), 5, 'right'), { rows: 2, columns: 3 });
+  const g = L.make(2, 3);
+  assert.equal(L.neighbor(g, 0, 'right', 5), 1);
+  assert.equal(L.neighbor(g, 2, 'right', 5), null);
+  assert.equal(L.neighbor(g, 2, 'down', 5), 4); // short last row
+  assert.equal(L.neighbor(g, 4, 'up', 5), 1);
+  assert.equal(L.rowsNeeded(L.make(1, 2), 5), 3);
+});
+test('themes: hex, import, xterm theme', () => {
+  assert.equal(TH.normalizeHex('#abc'), '#AABBCC');
+  assert.equal(TH.normalizeHex('0x1e1e2e'), '#1E1E2E');
+  assert.equal(TH.normalizeHex('rgb:ff/00/7f'), '#FF007F');
+  assert.equal(TH.normalizeHex('nope'), null);
+  const ghostty = 'background = #1e1e2e\nforeground = #cdd6f4\n' + Array.from({ length: 16 }, (_, i) => `palette = ${i}=#0000${(i + 16).toString(16)}`).join('\n');
+  const g = TH.parse(ghostty, 'G');
+  assert.equal(g.background, '#1E1E2E'); assert.equal(g.ansi.length, 16); assert.equal(g.accent, '#000014');
+  const kitty = TH.parse('background #000000\nforeground #ffffff\ncolor4 #0000ff', 'K');
+  assert.equal(kitty.accent, '#0000FF'); assert.equal(kitty.ansi.length, 0);
+  const plist = `<?xml version="1.0"?><plist><dict>
+    <key>Background Color</key><dict><key>Blue Component</key><real>0</real><key>Green Component</key><real>0</real><key>Red Component</key><real>0</real></dict>
+    <key>Foreground Color</key><dict><key>Blue Component</key><real>1</real><key>Green Component</key><real>1</real><key>Red Component</key><real>1</real></dict>
+  </dict></plist>`;
+  const it = TH.parse(plist, 'I');
+  assert.equal(it.background, '#000000'); assert.equal(it.foreground, '#FFFFFF');
+  const custom = TH.fromCustom(it);
+  assert.ok(custom.isDark);
+  const xt = TH.xtermTheme(TH.all.find(t => t.id === 'dracula'), 'dark');
+  assert.equal(xt.background, '#282A36'); assert.equal(xt.brightWhite, '#FFFFFF');
+  assert.equal(new Set(TH.all.map(t => t.id)).size, TH.all.length);
+});
+test('prompt payloads never execute or break out of a paste', () => {
+  assert.equal(PR.sanitize('a\x1b[201~b\r\nc\x07'), 'a[201~b\nc');
+  assert.equal(PR.insertPayload('ls', false), '\x15ls');
+  assert.equal(PR.insertPayload('a\nb', true), '\x15\x1b[200~a\nb\x1b[201~');
+  assert.equal(PR.insertPayload('a\n b \n', false), '\x15a; b');
+  assert.equal(PR.runPayload('ls', false, false), 'ls\r');
+});
+test('state: normalize, tabs, split, move, templates', () => {
+  const s = ST.normalize({ workspaces: [{ name: 'X', tabs: [] }, 'junk'], themeMode: 'weird', terminalFontSize: 99 }, '/home/u');
+  assert.equal(s.workspaces.length, 1);
+  assert.equal(s.workspaces[0].tabs.length, 1);
+  assert.equal(s.themeMode, 'system'); assert.equal(s.terminalFontSize, 32);
+  const w = s.workspaces[0];
+  const t2 = ST.split(w, 'right');
+  assert.equal(w.tabs.length, 2); assert.equal(w.activeTabID, t2.id); assert.deepEqual(w.layout, { rows: 1, columns: 2 });
+  const w2 = ST.newWorkspace('B', '/tmp'); s.workspaces.push(w2);
+  assert.ok(ST.moveTab(s, t2.id, w2.id, null, '/home/u'));
+  assert.equal(w.tabs.length, 1); assert.equal(w2.tabs.length, 2);
+  assert.ok(ST.moveWorkspace(s, w2.id, w.id)); assert.equal(s.workspaces[0], w2);
+  const tpl = ST.templateFrom(w2, 'T'); tpl.tabs[0].command = 'npm start';
+  const w3 = ST.workspaceFrom(tpl, '/home/u', 2);
+  assert.equal(w3.tabs.length, 2); assert.equal(w3.tabs[0].startupCommand, 'npm start'); assert.equal(w3.tabs[1].startupCommand, null);
+  assert.equal(ST.toggleSaved(s, ' ls '), true); assert.equal(s.savedCommands[0].command, 'ls'); assert.equal(ST.toggleSaved(s, 'ls'), false);
+  ST.closeTab(w2, w2.activeTabID); assert.equal(w2.tabs.length, 1);
+});
+test('state: reads a macOS state file', () => {
+  const mac = { version: 2, activeWorkspaceID: 'A', themeID: 'nord', themeMode: 'dark', workspaces: [{ id: 'A', name: 'Main', symbol: 'terminal', colorHex: '#0A84FF', layout: { rows: 2, columns: 2 }, activeTabID: 'T', tabs: [{ id: 'T', title: 'api', cwd: '/Users/me/api', shell: '/bin/zsh', hasCustomTitle: true }] }] };
+  const s = ST.normalize(mac, '/home/u');
+  assert.equal(s.workspaces[0].tabs[0].title, 'api'); assert.deepEqual(s.workspaces[0].layout, { rows: 2, columns: 2 }); assert.equal(s.themeID, 'nord');
+});
+test('tracker and history search', () => {
+  const t = new TR.CommandTracker('/x');
+  assert.equal(t.finished(0), null);
+  t.started('  '); assert.equal(t.isRunning, false);
+  t.started('make', 1000); assert.equal(t.isRunning, true);
+  const e = t.finished(2, 3500);
+  assert.equal(e.command, 'make'); assert.equal(e.duration, 2.5); assert.equal(e.exitCode, 2); assert.equal(e.cwd, '/x');
+  const list = [{ command: 'ls' }, { command: 'git status' }, { command: 'ls' }];
+  assert.deepEqual(TR.search(list, '').map(x => x.command), ['ls', 'git status']);
+  assert.deepEqual(TR.search(list, 'GIT').map(x => x.command), ['git status']);
+  assert.equal(TR.parseJSONL('{"command":"a"}\n{"comm\n\n{"command":"b"}').length, 2);
+});
+test('shell: kinds, launch specs, events', () => {
+  assert.equal(Shell.kind('/usr/bin/zsh'), 'zsh');
+  assert.equal(Shell.kind('C:\\Program Files\\Git\\bin\\bash.exe'), 'bash');
+  assert.equal(Shell.kind('C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'), 'pwsh');
+  assert.equal(Shell.kind('cmd.exe'), 'other');
+  const bash = Shell.launchSpec({ shell: '/bin/bash', cwd: '/w', baseEnv: { HOME: '/h' }, integrationDir: '/i', eventFile: '/e', platform: 'linux' });
+  assert.deepEqual(bash.args, ['--rcfile', '/i/bash/bashrc.sh', '-i']); assert.equal(bash.env.BT_EVENT_FILE, '/e'); assert.equal(bash.env.TERM, 'xterm-256color');
+  const zsh = Shell.launchSpec({ shell: '/bin/zsh', cwd: '/w', baseEnv: { HOME: '/h' }, integrationDir: '/i', eventFile: '/e' });
+  assert.equal(zsh.env.ZDOTDIR, path.join('/i', 'zsh')); assert.equal(zsh.env.BT_USER_ZDOTDIR, '/h');
+  const gitbash = Shell.launchSpec({ shell: 'C:\\Git\\bin\\bash.exe', cwd: 'C:\\w', baseEnv: {}, integrationDir: 'C:\\i', eventFile: 'C:\\e\\x.events', platform: 'win32' });
+  assert.equal(gitbash.env.BT_EVENT_FILE, 'C:/e/x.events');
+  const ps = Shell.launchSpec({ shell: 'pwsh.exe', cwd: 'C:\\w', baseEnv: {}, integrationDir: "C:\\it's", eventFile: 'C:\\e', platform: 'win32' });
+  assert.ok(ps.args.includes('-NoExit')); assert.match(ps.args[ps.args.length - 1], /it''s/); assert.equal(ps.env.BT_EVENT_FILE, 'C:\\e');
+  const b64 = s => Buffer.from(s).toString('base64');
+  assert.deepEqual(Shell.parseEvent('S\t' + b64('echo hi')), { type: 'start', command: 'echo hi' });
+  assert.deepEqual(Shell.parseEvent('D\t1\r'), { type: 'finish', exit: 1 });
+  assert.deepEqual(Shell.parseEvent('C\t' + b64('/tmp')), { type: 'cwd', cwd: '/tmp' });
+  assert.equal(Shell.parseEvent('garbage'), null);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-'));
+  Shell.install(dir);
+  for (const f of ['zsh/.zshrc', 'bash/bashrc.sh', 'fish/bt.fish', 'pwsh/bt.ps1']) assert.ok(fs.statSync(path.join(dir, f)).size > 100, f);
+});

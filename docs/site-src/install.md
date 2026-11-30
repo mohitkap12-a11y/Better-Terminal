@@ -7,10 +7,11 @@ order: 2
 
 ## Requirements
 
-- macOS 14 (Sonoma) or later.
-- Apple silicon or Intel.
+- **macOS** 14 (Sonoma) or later, Apple silicon or Intel.
+- **Windows** 10 or 11, 64-bit.
+- **Linux** 64-bit (x86_64): any distro for the AppImage, Ubuntu / Debian for the .deb, Fedora / RHEL / openSUSE for the .rpm.
 
-## Install
+## Install on macOS
 
 1. Download the DMG from the [latest release](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest).
 2. Open it and drag **Better Terminal** to Applications.
@@ -18,7 +19,28 @@ order: 2
 
 The app is signed with a Developer ID and notarized by Apple, so Gatekeeper opens it without warnings.
 
-## Build from source
+## Install on Windows {#windows}
+
+1. Download [BetterTerminal-Setup.exe](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal-Setup.exe).
+2. Run it. It installs for your user only (no administrator rights needed) and adds Start menu and desktop shortcuts.
+
+The installer is not code-signed yet, so the first time Windows SmartScreen says “Windows protected your PC”. Click **More info ▸ Run anyway**. Each release lists SHA-256 checksums in `SHA256SUMS-windows-linux.txt`.
+
+New tabs start PowerShell 7 if it is installed, otherwise Windows PowerShell. Pick Command Prompt, Git Bash, WSL or any other program in Settings ▸ Terminal. See [Windows and Linux](windows-linux.html) for the shortcuts.
+
+## Install on Linux {#linux}
+
+Pick one:
+
+| Package | Install |
+| --- | --- |
+| [AppImage](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/BetterTerminal.AppImage) (any distro) | `chmod +x BetterTerminal.AppImage`, then run it |
+| [.deb](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal_amd64.deb) (Ubuntu, Debian, Mint) | `sudo apt install ./better-terminal_amd64.deb` |
+| [.rpm](https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest/download/better-terminal.x86_64.rpm) (Fedora, RHEL, openSUSE) | `sudo dnf install ./better-terminal.x86_64.rpm` |
+
+The AppImage needs FUSE (`sudo apt install libfuse2` on Ubuntu 22.04 and later). New tabs start your login shell (`$SHELL`); bash, zsh and fish get history capture.
+
+## Build from source (macOS)
 
 You need macOS 14+, Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
@@ -32,9 +54,24 @@ open BetterTerminal.xcodeproj
 
 Run `xcodegen generate` again after pulling changes that add or remove files, because the Xcode project is generated and not committed.
 
+## Build from source (Windows and Linux)
+
+You need Node.js 20 or later, plus a C++ toolchain for node-pty (Visual Studio Build Tools on Windows, `build-essential` and `python3` on Linux).
+
+```bash
+git clone https://github.com/mohitkap12-a11y/Better-Terminal.git
+cd Better-Terminal/desktop
+npm install
+npm start          # run it
+npm test           # unit tests
+npm run dist       # build an installer for this system into desktop/dist
+```
+
 ## Updates {#updates}
 
-Better Terminal uses [Sparkle](https://sparkle-project.org). It checks for updates in the background; you can also choose **Better Terminal ▸ Check for Updates…** at any time.
+On Windows and Linux the app checks GitHub for new versions in the background, downloads them and installs them when you quit. Settings ▸ Updates shows the status, has **Check now** and **Restart and update**, and the Stable / Beta channel. The AppImage and the Windows installer update themselves; for the .deb and .rpm, the app may send you to the download instead.
+
+On macOS, Better Terminal uses [Sparkle](https://sparkle-project.org). It checks for updates in the background; you can also choose **Better Terminal ▸ Check for Updates…** at any time.
 
 In Settings ▸ Updates:
 
@@ -48,4 +85,6 @@ Updates are verified with an EdDSA signature before they are installed. The only
 
 ## Uninstall
 
-Drag the app to the Trash. To remove your data too, delete `~/Library/Application Support/BetterTerminal` and `~/Library/Logs/BetterTerminal`.
+- **macOS:** drag the app to the Trash. To remove your data too, delete `~/Library/Application Support/BetterTerminal` and `~/Library/Logs/BetterTerminal`.
+- **Windows:** Settings ▸ Apps ▸ Better Terminal ▸ Uninstall. Your data is in `%APPDATA%\BetterTerminal`.
+- **Linux:** delete the AppImage, or `sudo apt remove better-terminal` / `sudo dnf remove better-terminal`. Your data is in `~/.config/BetterTerminal`.
