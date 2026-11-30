@@ -93,6 +93,10 @@ kbd, .kbd { font: 11px/1 var(--ui-font); color: var(--muted); background: var(--
 .tab.active { background: var(--selection); color: var(--text); font-weight: 500; }
 .tab.active::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -5px; height: 2px; border-radius: 2px; background: var(--accent); }
 .tab .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .branch { display: inline-flex; align-items: center; gap: 3px; flex: 0 1 auto; min-width: 0; max-width: 110px; font-size: 11px; color: var(--faint); }
+.tab .branch i { display: inline-grid; flex: none; }
+.tab .branch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab.active .branch { color: var(--accent); }
 .tab .close { border: 0; background: none; color: var(--faint); padding: 2px; border-radius: 4px; display: grid; visibility: hidden; }
 .tab:hover .close, .tab.active .close { visibility: visible; }
 .tab .close:hover { background: var(--hover); color: var(--text); }

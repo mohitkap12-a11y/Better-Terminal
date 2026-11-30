@@ -245,7 +245,7 @@ class Pane {
       }
       this.tracker.cwd = ev.cwd;
       if (this.tab.cwd !== ev.cwd) {
-        this.tab.cwd = ev.cwd; save(); this.updateHeader(); renderSoon();
+        this.tab.cwd = ev.cwd; save(); this.updateHeader(); renderSoon(); refreshBranches();
         if (!this.quick && activePane() === this) window.bt.quickCwd(ev.cwd);
       }
     }
@@ -346,6 +346,8 @@ function ago(iso) {
 
 // ==================================================================== rendering
 let renderQueued = false;
+setInterval(refreshBranches, 2000);
+window.addEventListener('focus', refreshBranches);
 function renderSoon() { if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render({ light: true }); }); } }
 function render(opts = {}) {
   if (QUICK) { if (quickPane) quickPane.updateHeader(); return; }
@@ -471,6 +473,27 @@ function dragTab(el, w, t) {
   });
 }
 
+// Git branch per tab (null = not a repo). Re-read on a timer so `git checkout` shows up without touching the tab.
+const branches = new Map();
+let branchBusy = false;
+async function refreshBranches() {
+  if (branchBusy) return;
+  branchBusy = true;
+  try {
+    let changed = false;
+    const live = new Set();
+    for (const w of S.workspaces) for (const t of w.tabs) {
+      live.add(t.id);
+      // Shells without integration (cmd, WSL...) never report `cd`, so t.cwd may be stale: show nothing rather than a wrong branch.
+      const pane = terms.get(t.id);
+      const b = pane && pane.spawned && pane.kind === 'other' ? null : ((await window.bt.gitBranch(t.cwd)) || null);
+      if (branches.get(t.id) !== b) { branches.set(t.id, b); changed = true; }
+    }
+    for (const id of [...branches.keys()]) if (!live.has(id)) { branches.delete(id); changed = true; }
+    if (changed) renderTabbar();
+  } catch { /* ignore */ } finally { branchBusy = false; }
+}
+
 function renderTabbar() {
   const bar = $('#tabbar'), w = ws();
   bar.innerHTML = '';
@@ -478,6 +501,7 @@ function renderTabbar() {
   for (const t of w.tabs) {
     const el = h('div', { class: 'tab' + (t.id === w.activeTabID ? ' active' : ''), draggable: 'true', title: t.cwd },
       statusMark(t.id), h('span', { class: 't' }, t.title),
+      branches.get(t.id) && h('span', { class: 'branch', title: 'Git branch: ' + branches.get(t.id) }, h('i', { html: icon('branch', 11) }), h('span', {}, branches.get(t.id))),
       h('button', { class: 'close', title: 'Close tab (Ctrl+Shift+W)', html: icon('x', 12), onclick: e => { e.stopPropagation(); closeTab(t.id); } }));
     el.addEventListener('click', () => focusTab(t.id));
     el.addEventListener('auxclick', e => { if (e.button === 1) closeTab(t.id); });

@@ -7,6 +7,7 @@ const path = require('path');
 const pty = require('node-pty');
 const Shell = require('./core/shell');
 const State = require('./core/state');
+const Git = require('./core/git');
 const { parseJSONL } = require('./core/tracker');
 
 const args = process.argv.slice(1);
@@ -88,6 +89,7 @@ function defaultShell() {
   if (lastState && lastState.shellPath) return lastState.shellPath;
   return detectShells()[0].path;
 }
+ipcMain.handle('git:branch', (_e, cwd) => (typeof cwd === 'string' && cwd ? Git.branchFor(cwd) : null));
 ipcMain.handle('shells:list', () => detectShells());
 
 const ptys = new Map(); // id -> { proc, owner, eventFile, offset, buffer }
