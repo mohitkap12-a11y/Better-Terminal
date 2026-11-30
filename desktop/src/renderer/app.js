@@ -1202,6 +1202,7 @@ window.bt.onBeforeClose(async bounds => {
   if (!QUICK) {
     const running = [...terms.values()].filter(p => p.running);
     if (running.length && S.confirmCloseRunning) {
+      window.bt.closeOk('wait');
       const ok = await window.bt.confirm({ message: 'Quit Better Terminal?', detail: `${running.length} command${running.length === 1 ? ' is' : 's are'} still running and will be stopped.`, ok: 'Quit' });
       if (!ok) { window.bt.closeOk(true); return; }
     }

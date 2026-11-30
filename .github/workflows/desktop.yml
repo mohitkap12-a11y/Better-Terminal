@@ -84,7 +84,6 @@ jobs:
           grep -q '^PASS' "$RUNNER_TEMP/smoke.txt"
       - name: Smoke test the packaged app (Windows, PowerShell)
         if: matrix.platform == 'win'
-        continue-on-error: true
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'smoke.txt'

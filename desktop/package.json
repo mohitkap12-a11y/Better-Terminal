@@ -35,7 +35,7 @@
     "appId": "com.better.terminal",
     "productName": "Better Terminal",
     "executableName": "better-terminal",
-    "copyright": "Copyright © Better Terminal contributors",
+    "copyright": "Copyright \u00a9 Better Terminal contributors",
     "artifactName": "BetterTerminal-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist",
@@ -112,8 +112,7 @@
           "Name": "Better Terminal",
           "Comment": "Terminal with workspaces, pane layouts and per-tab history",
           "Categories": "System;TerminalEmulator;",
-          "Keywords": "terminal;shell;console;command;prompt;",
-          "StartupWMClass": "Better Terminal"
+          "Keywords": "terminal;shell;console;command;prompt;"
         }
       },
       "syncDesktopName": true
@@ -139,5 +138,5 @@
       "artifactName": "better-terminal-${version}.x86_64.rpm"
     }
   },
-  "desktopName": "better-terminal.desktop"
+  "desktopName": "com.better.terminal.desktop"
 }

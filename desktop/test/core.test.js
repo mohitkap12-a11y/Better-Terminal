@@ -76,7 +76,11 @@ test('state: normalize, tabs, split, move, templates', () => {
 test('state: reads a macOS state file', () => {
   const mac = { version: 2, activeWorkspaceID: 'A', themeID: 'nord', themeMode: 'dark', workspaces: [{ id: 'A', name: 'Main', symbol: 'terminal', colorHex: '#0A84FF', layout: { rows: 2, columns: 2 }, activeTabID: 'T', tabs: [{ id: 'T', title: 'api', cwd: '/Users/me/api', shell: '/bin/zsh', hasCustomTitle: true }] }] };
   const s = ST.normalize(mac, '/home/u');
-  assert.equal(s.workspaces[0].tabs[0].title, 'api'); assert.deepEqual(s.workspaces[0].layout, { rows: 2, columns: 2 }); assert.equal(s.themeID, 'nord');
+  assert.equal(s.workspaces[0].tabs[0].title, 'api');
+  for (const [mac, acc] of [['ctrlGrave', 'Control+`'], ['optionSpace', 'Alt+Space'], ['ctrlOptionSpace', 'Control+Alt+Space'], ['f12', 'F12']])
+    assert.equal(ST.normalize({ quickTerminalHotkey: mac }, '/h').quickTerminalHotkey, acc);
+  assert.equal(ST.normalize({ quickTerminalHotkey: 'Alt+F1' }, '/h').quickTerminalHotkey, 'Alt+F1');
+  assert.equal(ST.normalize({}, '/h').quickTerminalHotkey, 'Control+`'); assert.deepEqual(s.workspaces[0].layout, { rows: 2, columns: 2 }); assert.equal(s.themeID, 'nord');
 });
 test('tracker and history search', () => {
   const t = new TR.CommandTracker('/x');

@@ -281,7 +281,7 @@ ipcMain.on('smoke:result', (_e, text) => {
 });
 
 // ---------------------------------------------------------------- windows
-let mainWin = null, quickWin = null, closingForReal = false;
+let mainWin = null, quickWin = null, closingForReal = false, forceCloseTimer = null;
 const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 
 function createMain() {
@@ -302,7 +302,10 @@ function createMain() {
     ev.preventDefault();
     const b = mainWin.getNormalBounds();
     mainWin.webContents.send('app:before-close', { x: b.x, y: b.y, width: b.width, height: b.height, maximized: mainWin.isMaximized() });
-    setTimeout(() => { if (!closingForReal) { closingForReal = true; mainWin && mainWin.destroy(); } }, 4000);
+    // A renderer that never answers (hung) still lets the window close. Cleared when the window asks the user
+    // to confirm ('wait') or the user cancels.
+    clearTimeout(forceCloseTimer);
+    forceCloseTimer = setTimeout(() => { if (!closingForReal) { closingForReal = true; mainWin && mainWin.destroy(); } }, 4000);
   });
   mainWin.on('closed', () => { mainWin = null; for (const id of [...ptys.keys()]) killPty(id); if (quickWin) quickWin.destroy(); app.quit(); });
   mainWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -310,8 +313,11 @@ function createMain() {
   // A reload (data import) starts every shell again: stop the old ones.
   mainWin.webContents.on('did-start-loading', () => { for (const [id, p] of ptys) if (p.owner === mainWin.webContents) killPty(id); });
 }
-ipcMain.on('app:close-ok', (_e, cancel) => {
-  if (cancel) return;
+/** answer: false = close now, 'wait' = asking the user (stop the forced close), true = the user cancelled. */
+ipcMain.on('app:close-ok', (_e, answer) => {
+  clearTimeout(forceCloseTimer);
+  forceCloseTimer = null;
+  if (answer) return;
   closingForReal = true;
   if (mainWin) mainWin.destroy();
 });
@@ -346,7 +352,7 @@ function showQuick(wa, w, h) {
 }
 function applyQuickTerminalSettings() {
   const s = lastState || {};
-  const want = s.quickTerminalEnabled ? (s.quickTerminalHotkey || 'Control+`') : null;
+  const want = s.quickTerminalEnabled ? State.quickTerminalAccelerator(s.quickTerminalHotkey) : null;
   if (want === quickKey) return;
   if (quickKey) { try { globalShortcut.unregister(quickKey); } catch { /* ignore */ } }
   quickKey = null;

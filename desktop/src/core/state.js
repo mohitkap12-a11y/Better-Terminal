@@ -40,8 +40,13 @@
     for (const k of ['templates', 'customThemes', 'savedCommands']) if (!Array.isArray(s[k])) s[k] = [];
     s.terminalFontSize = Math.min(32, Math.max(8, Number(s.terminalFontSize) || 13));
     if (!['system', 'light', 'dark'].includes(s.themeMode)) s.themeMode = 'system';
+    s.quickTerminalHotkey = quickTerminalAccelerator(s.quickTerminalHotkey);
     return s;
   }
+
+  /** The macOS app stores its quick-terminal key as a name; Electron needs an accelerator. */
+  const MAC_HOTKEYS = { ctrlGrave: 'Control+`', optionSpace: 'Alt+Space', ctrlOptionSpace: 'Control+Alt+Space', f12: 'F12' };
+  const quickTerminalAccelerator = v => MAC_HOTKEYS[v] || (v && String(v).trim()) || DEFAULTS.quickTerminalHotkey;
 
   const findTab = (s, tabID) => {
     for (const w of s.workspaces) { const t = w.tabs.find(x => x.id === tabID); if (t) return { ws: w, tab: t }; }
@@ -124,6 +129,6 @@
     return true;
   }
 
-  return { uuid, DEFAULTS, COLORS, newTab, newWorkspace, normalize, findTab, activeWorkspace, addTab, split, closeTab,
+  return { uuid, DEFAULTS, quickTerminalAccelerator, COLORS, newTab, newWorkspace, normalize, findTab, activeWorkspace, addTab, split, closeTab,
     moveWorkspace, moveTab, swapTabs, templateFrom, workspaceFrom, toggleSaved };
 });
