@@ -246,3 +246,11 @@ body.quick #main { border: 1px solid var(--border); border-radius: 0; }
 body.quick .pane-h { -webkit-app-region: drag; height: 28px; }
 body.quick .pane-h button { -webkit-app-region: no-drag; }
 body.quick .pane-h .grip { display: none; }
+
+/* command blocks: a bar in the margin of each finished command */
+.block-bar { margin-left: -5px; width: 3px !important; border-radius: 2px; cursor: pointer; opacity: .55; transition: opacity .12s, width .12s; }
+.block-bar.ok { background: #30D158; }
+.block-bar.bad { background: #FF453A; opacity: .9; }
+.block-bar:hover { opacity: 1; width: 6px !important; }
+.block-bar.flash { animation: blockflash .9s ease-out; }
+@keyframes blockflash { 0% { opacity: 1; width: 8px; box-shadow: 0 0 8px currentColor; } 100% { } }
