@@ -484,7 +484,9 @@ async function refreshBranches() {
     const live = new Set();
     for (const w of S.workspaces) for (const t of w.tabs) {
       live.add(t.id);
-      const b = (await window.bt.gitBranch(t.cwd)) || null;
+      // Shells without integration (cmd, WSL...) never report `cd`, so t.cwd may be stale: show nothing rather than a wrong branch.
+      const pane = terms.get(t.id);
+      const b = pane && pane.spawned && pane.kind === 'other' ? null : ((await window.bt.gitBranch(t.cwd)) || null);
       if (branches.get(t.id) !== b) { branches.set(t.id, b); changed = true; }
     }
     for (const id of [...branches.keys()]) if (!live.has(id)) { branches.delete(id); changed = true; }
