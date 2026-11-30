@@ -117,3 +117,20 @@ test('shell: kinds, launch specs, events', () => {
   Shell.install(dir);
   for (const f of ['zsh/.zshrc', 'bash/bashrc.sh', 'fish/bt.fish', 'pwsh/bt.ps1']) assert.ok(fs.statSync(path.join(dir, f)).size > 100, f);
 });
+
+test('git branchFor reads HEAD, worktree files and detached heads', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const { branchFor } = require('../src/core/git');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'btgit-'));
+  fs.mkdirSync(path.join(root, '.git')); fs.mkdirSync(path.join(root, 'a', 'b'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.git', 'HEAD'), 'ref: refs/heads/feature/x\n');
+  assert.equal(branchFor(path.join(root, 'a', 'b')), 'feature/x');
+  fs.writeFileSync(path.join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  assert.equal(branchFor(root), 'main');
+  fs.writeFileSync(path.join(root, '.git', 'HEAD'), 'abcdef1234567890\n');
+  assert.equal(branchFor(root), 'abcdef1');
+  const wt = path.join(root, 'wt'); fs.mkdirSync(wt); fs.mkdirSync(path.join(root, 'gd'));
+  fs.writeFileSync(path.join(wt, '.git'), 'gitdir: ../gd\n'); fs.writeFileSync(path.join(root, 'gd', 'HEAD'), 'ref: refs/heads/wtb\n');
+  assert.equal(branchFor(wt), 'wtb');
+  assert.equal(branchFor(fs.mkdtempSync(path.join(os.tmpdir(), 'btnogit-'))), null);
+});

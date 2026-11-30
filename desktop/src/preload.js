@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('bt', {
   info: () => ipcRenderer.invoke('app:info'),
   loadState: () => ipcRenderer.invoke('state:load'),
   saveState: s => ipcRenderer.send('state:save', s),
+  gitBranch: cwd => ipcRenderer.invoke('git:branch', cwd),
   shells: () => ipcRenderer.invoke('shells:list'),
 
   spawn: o => ipcRenderer.invoke('pty:spawn', o),
