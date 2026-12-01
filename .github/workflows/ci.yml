@@ -4,32 +4,67 @@ on:
   # Now: pull requests run it, and so does every push to main.
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**.md", "LICENSE", "site/**", ".gitignore"]
   pull_request:
+    # Drafts run nothing: CI runs once when the PR is marked Ready for review, then on later pushes.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["docs/**", "**.md", "LICENSE", "site/**", ".gitignore"]
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Cancel superseded PR runs; let main-branch runs finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-${{ runner.arch }}-
       - run: swift test
   app:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-${{ runner.arch }}-
       - run: brew install xcodegen
       - run: xcodegen generate
       - run: xcodebuild -project BetterTerminal.xcodeproj -scheme BetterTerminal -destination 'platform=macOS' -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
   # Launches the real app, runs `echo` in the first terminal and checks the output appears.
   # Non-blocking for now: GUI launches on hosted runners can be flaky. Flip continue-on-error off once it is stable.
+  # Runs in parallel with `app` (it builds the app itself), so it no longer waits for it.
   smoke:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: macos-latest
+    timeout-minutes: 30
     continue-on-error: true
-    needs: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: spm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-${{ runner.arch }}-
       - run: brew install xcodegen
       - run: xcodegen generate
       - name: Build
