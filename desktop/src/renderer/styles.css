@@ -32,10 +32,12 @@ kbd, .kbd { font: 11px/1 var(--ui-font); color: var(--muted); background: var(--
 #app { display: flex; height: 100vh; }
 
 /* ------------------------------------------------------------------ sidebar */
-#sidebar { width: var(--sidebar-w); flex: none; background: var(--sidebar); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; min-height: 0; position: relative; transition: width .22s cubic-bezier(.4,0,.2,1); user-select: none; will-change: width; }
+#sidebar-slot { width: var(--sidebar-w); flex: none; position: relative; transition: width .22s cubic-bezier(.4,0,.2,1); }
+#sidebar-slot.rail { width: 64px; }
+/* Sidebar is always out of flow inside the slot: peeking/unpeeking only resizes the overlay, never shifts #main. */
+#sidebar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--sidebar-w); background: var(--sidebar); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; min-height: 0; transition: width .22s cubic-bezier(.4,0,.2,1); user-select: none; will-change: width; }
 #sidebar.rail { width: 64px; }
-#sidebar.peek { position: absolute; left: 0; top: 0; bottom: 0; z-index: 40; box-shadow: 6px 0 24px rgba(0,0,0,.35); }
-#sidebar.peek ~ #main { margin-left: 64px; }
+#sidebar.peek { z-index: 40; box-shadow: 6px 0 24px rgba(0,0,0,.35); }
 /* Sidebar animation: panes keep their grid (no refit) until it ends; clip so the stale grid never overflows. */
 body.sb-anim #main { overflow: hidden; }
 body.sb-anim .xterm-screen { pointer-events: none; }

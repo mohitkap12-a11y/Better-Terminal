@@ -303,6 +303,7 @@ final class AppModel {
         let id = tab.id
         let s = SwiftTermSession(tab: tab, integrationDir: integrationDir,
                                 eventFile: eventsDir.appendingPathComponent("\(tab.id.uuidString).log"),
+                                shortcuts: state.shortcuts,
                                 restoredText: state.restoreTerminalText ? store.loadSnapshot(tab: tab.id) : nil, callbacks: .init(
             onCommand: { [weak self] in self?.record($0, tab: id) },
             onCwd: { [weak self] in self?.updateCwd(tab: id, to: $0) },
@@ -760,6 +761,7 @@ final class AppModel {
         let tab = TerminalTab(title: name, cwd: cwd ?? NSHomeDirectory())
         return SwiftTermSession(tab: tab, integrationDir: integrationDir,
                                 eventFile: eventsDir.appendingPathComponent("\(name.replacingOccurrences(of: " ", with: "-")).log"),
+                                shortcuts: state.shortcuts,
                                 callbacks: .init(onCommand: { _ in }, onCwd: { onCwd($0) }, onTitle: { _ in },
                                                  onExit: { _ in onExit() }, onFocus: {}))
     }

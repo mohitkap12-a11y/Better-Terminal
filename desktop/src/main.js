@@ -146,7 +146,13 @@ ipcMain.handle('pty:spawn', (e, { id, cwd, cols, rows }) => {
   let dir = cwd && fs.existsSync(cwd) ? cwd : HOME;
   const eventFile = path.join(P.events, id + '.events');
   try { fs.writeFileSync(eventFile, ''); } catch { /* ignore */ }
-  const spec = Shell.launchSpec({ shell: shellPath, cwd: dir, baseEnv: process.env, integrationDir: P.integration, eventFile });
+  const baseEnv = Object.assign({}, process.env);
+  try {
+    const k = Shell.kind(shellPath);
+    const f = Shell.writeShortcuts(P.integration, k, (lastState || {}).shortcuts);
+    if (f) baseEnv.BT_SHORTCUTS = process.platform === 'win32' && k !== 'pwsh' ? f.replace(/\\/g, '/') : f;
+  } catch (err) { log('shortcuts: ' + err.message); }
+  const spec = Shell.launchSpec({ shell: shellPath, cwd: dir, baseEnv, integrationDir: P.integration, eventFile });
   let file = spec.file, argv = spec.args;
   // A shell path with arguments ("wsl.exe -d Ubuntu"): split it for 'other' shells only.
   if (Shell.kind(file) === 'other' && !fs.existsSync(file) && / /.test(file)) { const parts = file.split(/\s+/); file = parts[0]; argv = parts.slice(1); }

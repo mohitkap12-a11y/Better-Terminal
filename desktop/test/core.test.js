@@ -196,3 +196,11 @@ test('version: newer check for the .deb/.rpm update notice', () => {
   assert.ok(!Ver.isNewer('0.4.2', '0.4.2')); assert.ok(!Ver.isNewer('0.4.1', '0.4.2')); assert.ok(!Ver.isNewer('junk', '0.4.2'));
   assert.ok(Ver.isNewer('0.5.0', '0.5.0-beta.1')); assert.ok(!Ver.isNewer('0.5.0-beta.1', '0.5.0'));
 });
+
+test('shell: command shortcuts render per shell and skip invalid names', () => {
+  const list = [{ name: 'gpush', command: "git push origin 'main'" }, { name: 'bad name', command: 'x' }, { name: 'e', command: '' }];
+  assert.equal(Shell.renderShortcuts('bash', list), "alias gpush='git push origin '\\''main'\\'''\n");
+  assert.match(Shell.renderShortcuts('pwsh', list), /function global:gpush \{ git push origin 'main' @args \}/);
+  assert.doesNotMatch(Shell.renderShortcuts('zsh', list), /bad name/);
+  assert.equal(Shell.renderShortcuts('other', list), '');
+});

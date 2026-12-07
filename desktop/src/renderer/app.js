@@ -498,6 +498,7 @@ function setPeek(on) {
 function renderSidebar() {
   const sb = $('#sidebar');
   const rail = !!S.sidebarCollapsed && !sidebarPeek;
+  $('#sidebar-slot').classList.toggle('rail', !!S.sidebarCollapsed);
   sb.classList.toggle('rail', rail);
   sb.classList.toggle('peek', !!S.sidebarCollapsed && sidebarPeek);
   sb.innerHTML = '';
@@ -1178,7 +1179,7 @@ function walkthrough() {
 
 // ==================================================================== settings
 const SECTIONS = [['general', 'General'], ['appearance', 'Appearance'], ['terminal', 'Terminal'], ['ssh', 'SSH'], ['quick', 'Quick terminal'], ['notifications', 'Notifications'],
-  ['templates', 'Templates'], ['commands', 'Saved commands'], ['data', 'Data'], ['updates', 'Updates'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
+  ['templates', 'Templates'], ['commands', 'Saved commands'], ['aliases', 'Command shortcuts'], ['data', 'Data'], ['updates', 'Updates'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
 function sw(checked, onchange) { const i = h('input', { type: 'checkbox', class: 'switch' }); i.checked = !!checked; i.addEventListener('change', () => onchange(i.checked)); return i; }
 function row(label, sub, control) { return h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, label, sub && h('small', null, sub)), control); }
 function select(options, value, onchange) {
@@ -1330,6 +1331,31 @@ async function renderSettings() {
     add.addEventListener('keydown', e => { if (e.key === 'Enter' && add.value.trim()) { ST.toggleSaved(S, add.value); save(); renderSettings(); } });
     card.append(h('div', { class: 'list-row' }, add));
     body.append(h('h2', null, 'Saved commands'), h('p', { class: 'lead' }, 'Run them from Ctrl+Shift+K: press → twice. They run in whichever terminal has focus.'), card);
+  } else if (S_ === 'aliases') {
+    const card = h('div', { class: 'card' });
+    const okName = n => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(n);
+    if (!S.shortcuts.length) card.append(h('div', { class: 'empty' }, 'No command shortcuts yet. Add one below, e.g. gpush → git push origin main.'));
+    S.shortcuts.forEach((x, i) => {
+      const nameIn = h('input', { type: 'text', value: x.name, spellcheck: 'false', style: 'width:130px;font-family:var(--mono,monospace)' });
+      const cmdIn = h('input', { type: 'text', value: x.command, spellcheck: 'false', style: 'flex:1;font-family:var(--mono,monospace)' });
+      nameIn.addEventListener('change', () => { const v = nameIn.value.trim(); if (!okName(v) || S.shortcuts.some(y => y !== x && y.name === v)) { nameIn.value = x.name; toast('Use letters, digits, _ . - and a unique name'); return; } x.name = v; save(); });
+      cmdIn.addEventListener('change', () => { const v = cmdIn.value.trim(); if (!v) { cmdIn.value = x.command; return; } x.command = v; save(); });
+      card.append(h('div', { class: 'list-row' }, nameIn, h('span', { class: 'faint' }, '→'), cmdIn,
+        h('button', { class: 'icon-btn', title: 'Delete', html: icon('trash', 14), onclick: () => { S.shortcuts.splice(i, 1); save(); renderSettings(); } })));
+    });
+    const nIn = h('input', { type: 'text', placeholder: 'gpush', spellcheck: 'false', style: 'width:130px' });
+    const cIn = h('input', { type: 'text', placeholder: 'git push origin main', spellcheck: 'false', style: 'flex:1' });
+    const addIt = () => {
+      const n = nIn.value.trim(), c = cIn.value.trim();
+      if (!n || !c) return;
+      if (!okName(n)) return toast('Use letters, digits, _ . - for the name');
+      if (S.shortcuts.some(y => y.name === n)) return toast('That name is already used');
+      S.shortcuts.push({ id: ST.uuid ? ST.uuid() : crypto.randomUUID().toUpperCase(), name: n, command: c }); save(); renderSettings();
+    };
+    cIn.addEventListener('keydown', e => { if (e.key === 'Enter') addIt(); });
+    nIn.addEventListener('keydown', e => { if (e.key === 'Enter') addIt(); });
+    card.append(h('div', { class: 'list-row' }, nIn, h('span', { class: 'faint' }, '→'), cIn, h('button', { class: 'btn small', onclick: addIt }, 'Add')));
+    body.append(h('h2', null, 'Command shortcuts'), h('p', { class: 'lead' }, 'Type a short name instead of a long command. Works in zsh, bash, fish and PowerShell; extra arguments are passed along. Applies to terminals you open next. Included in Export / Import.'), card);
   } else if (S_ === 'data') {
     const settingsPathText = (await window.bt.settingsPath()) + ' — edit it in any editor; changes apply right away.';
     body.append(h('h2', null, 'Data'), h('p', { class: 'lead' }, 'Everything stays on this computer. No account, no telemetry; the only network call is the update check.'),

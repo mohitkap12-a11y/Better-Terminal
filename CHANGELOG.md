@@ -4,6 +4,13 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Added
+- **Command shortcuts.** Settings ▸ Command shortcuts: give a long command a short name (`gpush` → `git push origin main`). Works as a shell alias in zsh, bash, fish and PowerShell; included in Export / Import (backup and restore) on all platforms.
+
+### Fixed
+- **Windows and Linux: sidebar collapse.** Moving the mouse off the expanded sidebar no longer shifts the whole window right before it closes; the overlay now shrinks in place like on macOS.
+- **Website: mobile layout.** The download cards no longer overflow the screen on phones.
+
 ## [0.5.0] - 2026-11-30
 Command blocks, SSH profiles, a settings file, inline images and ligatures on Windows and Linux. Release notes shown in the update window: [docs/release-notes/v0.5.0.md](docs/release-notes/v0.5.0.md).
 

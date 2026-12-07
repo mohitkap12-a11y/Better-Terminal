@@ -173,6 +173,27 @@ public struct SavedCommand: Codable, Hashable, Sendable, Identifiable {
     public var hasName: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
+/// A short name that expands to a longer command in every new terminal (a shell alias: `gpush` -> `git push origin main`).
+public struct CommandShortcut: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var name: String
+    public var command: String
+    public init(id: UUID = UUID(), name: String, command: String) {
+        self.id = id; self.name = name; self.command = command
+    }
+    /// Letters, digits, `_`, `.` and `-`; no spaces; not starting with `-` or `.`.
+    public static func isValidName(_ name: String) -> Bool {
+        guard let first = name.unicodeScalars.first, first != "-", first != "." else { return false }
+        return name.unicodeScalars.allSatisfy {
+            ($0.value < 128) && (CharacterSet.alphanumerics.contains($0) || $0 == "_" || $0 == "." || $0 == "-")
+        }
+    }
+    public var isValid: Bool {
+        Self.isValidName(name) && !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !command.contains("\n") && !command.contains("\r")
+    }
+}
+
 public enum ThemeMode: String, Codable, Sendable, CaseIterable { case system, light, dark }
 
 public struct AppState: Codable, Sendable {
@@ -193,6 +214,8 @@ public struct AppState: Codable, Sendable {
     public var customThemes: [CustomTheme] = []
     /// Frequently used commands the user saved (⌘K ▸ Saved). In the user's order.
     public var savedCommands: [SavedCommand] = []
+    /// Command shortcuts (shell aliases) added to every new terminal.
+    public var shortcuts: [CommandShortcut] = []
     /// Global hotkey (⌃`) that pops up a small terminal in the bottom-right corner.
     public var quickTerminalEnabled: Bool = false
     /// Which key opens the quick terminal (see `QuickHotkey` in the app).
@@ -221,6 +244,7 @@ public struct AppState: Codable, Sendable {
         templates = try c.decodeIfPresent([WorkspaceTemplate].self, forKey: .templates) ?? []
         customThemes = try c.decodeIfPresent([CustomTheme].self, forKey: .customThemes) ?? []
         savedCommands = try c.decodeIfPresent([SavedCommand].self, forKey: .savedCommands) ?? []
+        shortcuts = try c.decodeIfPresent([CommandShortcut].self, forKey: .shortcuts) ?? []
         quickTerminalEnabled = try c.decodeIfPresent(Bool.self, forKey: .quickTerminalEnabled) ?? false
         quickTerminalHotkey = try c.decodeIfPresent(String.self, forKey: .quickTerminalHotkey) ?? "ctrlGrave"
         rightClickCopies = try c.decodeIfPresent(Bool.self, forKey: .rightClickCopies) ?? false
@@ -281,6 +305,21 @@ extension AppState {
         return savedCommands.filter {
             $0.command.localizedCaseInsensitiveContains(q) || $0.name.localizedCaseInsensitiveContains(q)
         }
+    }
+}
+
+// MARK: Command shortcuts
+
+extension AppState {
+    /// Adds a shortcut. Fails (false) for an invalid or already used name.
+    @discardableResult
+    public mutating func addShortcut(name: String, command: String) -> Bool {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let c = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        let s = CommandShortcut(name: n, command: c)
+        guard s.isValid, !shortcuts.contains(where: { $0.name == n }) else { return false }
+        shortcuts.append(s)
+        return true
     }
 }
 
