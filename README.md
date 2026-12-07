@@ -37,24 +37,64 @@
 
 ## Features
 
+### Organise your work
+
+<p align="center"><img src="docs/images/features/workspaces.png" alt="Workspaces with their own tabs, shown in the sidebar" width="720"></p>
+
 - **Workspaces.** One per project, each with its own tabs, layout and folders. Switch from the sidebar or with `⌃⌘1–9`.
-- **Collapsible sidebar.** Fold the whole workspace list, or each workspace's tabs; the sidebar remembers it.
+- **Collapsible sidebar.** Fold the whole workspace list, or each workspace's tabs; the sidebar remembers it. Hover the collapsed sidebar to peek at it.
 - **Drag to organise.** Reorder workspaces and tabs by dragging them in the sidebar, drop a tab on a workspace to move it, right-click a tab to rename it or move it to another workspace.
+- **Workspace templates.** Save a layout, folders and startup commands; open the whole setup in one click.
+
+<p align="center"><img src="docs/images/features/pane-layouts.png" alt="A two by two grid of terminal panes" width="720"></p>
+
 - **Pane layouts.** Tabs fill a grid: 1×2, 2×1, 2×2 or any custom rows × columns. New tabs follow the layout, and the grid shrinks to fit when you have fewer tabs than slots.
 - **Split panes.** `⌘D` splits right, `⇧⌘D` splits down. Drag a pane header onto another pane to swap them.
-- **Workspace templates.** Save a layout, folders and startup commands; open the whole setup in one click.
-- **History for every tab.** Click the clock (or `⇧⌘H`), type to search, `↑↓` to move, `⏎` to insert, `⌘⏎` to run. Right-click a command to copy it or run it again.
 - **Move between panes.** `⌘` + arrow keys jump to the neighbouring terminal; the pane you land on pulses.
-- **Resume on relaunch.** Quit and reopen: workspaces, tabs, layouts, folders, history and the text on screen come back. A fresh shell starts below it (running programs can't be revived). Switch it off in Settings if you handle secrets.
+- **Broadcast input.** `⌥⌘B` repeats your typing in every pane of the workspace.
+
+### Work faster
+
+<p align="center"><img src="docs/images/features/command-shortcuts.png" alt="Command shortcuts: gpush, dev and gco expand to longer commands" width="720"></p>
+
+- **Command shortcuts (new in 0.6.0).** Settings ▸ Command shortcuts: name a long command once (`gpush` → `git push origin main`) and type the short name in every new terminal. Works in zsh, bash, fish and PowerShell; extra arguments are passed along (`gpush -f`). Included in Export, so it comes back when you import.
+
+<p align="center"><img src="docs/images/features/command-shortcuts-detail.png" alt="The terminal expanding gpush, next to the Command shortcuts settings list" width="720"></p>
+
+<p align="center"><img src="docs/images/features/history.png" alt="Searching a tab history, with a failed command marked in red" width="720"></p>
+
+- **History for every tab.** Click the clock (or `⇧⌘H`), type to search, `↑↓` to move, `⏎` to insert, `⌘⏎` to run. Right-click a command to copy it or run it again.
 - **Command palette.** `⌘K` for actions. Press `→` for the last 30 commands from every terminal, searchable, and `→` again for your saved commands, which run in whichever terminal has focus.
 - **Find in terminal.** `⌘F` with highlighted matches; `⌘G` / `⇧⌘G` to step through them.
 - **Tab status and notifications.** A spinner while a command runs, a red dot when one failed, and a notification when a long command finishes in another tab.
-- **Broadcast input.** `⌥⌘B` repeats your typing in every pane of the workspace.
-- **Quick terminal.** A global key (`⌃`` by default) pops up a small terminal in the bottom-right corner, in the folder you were in. `Esc` hides it.
 - **Right-click menu and links.** Copy, paste, open link, find, split; links underline on hover. `⌥⌘C` copies the last command's output.
-- **Colour themes.** Default, Mist, Sage, Rose, Lavender, Sand, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula, Nord and Black, each in light and dark with its ANSI palette. System follows macOS. Import iTerm2, Ghostty and kitty themes, and pick any monospaced font.
-- **Windows and Linux extras.** Command blocks (a margin bar per command, click to copy its output, jump between commands), SSH profiles with `~/.ssh/config` import, a hand-editable `settings.json` that reloads instantly, inline images and font ligatures.
-- **Updates built in** ([Sparkle](https://sparkle-project.org)), Stable by default or Beta in Settings.
+
+<p align="center"><img src="docs/images/features/quick-terminal.png" alt="A small quick terminal in the corner of the screen" width="720"></p>
+
+- **Quick terminal.** A global key (`⌃`` by default) pops up a small terminal in the bottom-right corner, in the folder you were in. `Esc` hides it.
+
+<p align="center"><img src="docs/images/features/resume.png" alt="Restored terminal text above a fresh prompt after relaunch" width="720"></p>
+
+- **Resume on relaunch.** Quit and reopen: workspaces, tabs, layouts, folders, history and the text on screen come back. A fresh shell starts below it (running programs can't be revived). Switch it off in Settings if you handle secrets.
+
+### Make it yours
+
+<p align="center"><img src="docs/images/features/themes.png" alt="Overlapping colour theme swatches" width="720"></p>
+
+- **Colour themes.** Default, Mist, Sage, Rose, Lavender, Sand, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula, Nord and Black, each in light and dark with its ANSI palette. System follows your desktop.
+- **Bring your own.** Import iTerm2, Ghostty and kitty themes, and pick any monospaced font.
+- **Backup and restore.** Settings ▸ Data ▸ Export saves workspaces, templates, themes, saved commands, command shortcuts and settings in one file; Import brings them back, on macOS, Windows and Linux.
+
+### Windows and Linux extras
+
+- **Command blocks.** A margin bar per command (green worked, red failed). Click it to copy the output, copy the command, select the output or run it again; `Ctrl+Shift+[` / `]` jump between commands.
+- **SSH profiles** with `~/.ssh/config` import; tabs reconnect after a relaunch.
+- **Settings file.** A hand-editable `settings.json` that reloads instantly.
+- **Inline images** (`imgcat`, Sixel) and **font ligatures**.
+
+### Everywhere
+
+- **Updates built in** ([Sparkle](https://sparkle-project.org) on macOS, in-app on Windows and Linux), Stable by default or Beta in Settings.
 - **Private.** No account and no telemetry; the only network call is the update check.
 
 ## Install

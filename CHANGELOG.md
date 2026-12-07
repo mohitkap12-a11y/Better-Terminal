@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+Command shortcuts, a Windows/Linux sidebar fix and a refreshed website. Release notes shown in the update window: [docs/release-notes/v0.6.0.md](docs/release-notes/v0.6.0.md).
+
 ### Added
 - **Command shortcuts.** Settings ▸ Command shortcuts: give a long command a short name (`gpush` → `git push origin main`). Works as a shell alias in zsh, bash, fish and PowerShell; included in Export / Import (backup and restore) on all platforms.
 
