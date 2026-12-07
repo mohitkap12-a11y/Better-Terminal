@@ -31,6 +31,7 @@ public enum ShellIntegration {
     # Better-Terminal shell integration (zsh)
     [[ -n "$BT_USER_ZDOTDIR" && -f "$BT_USER_ZDOTDIR/.zshrc" ]] && source "$BT_USER_ZDOTDIR/.zshrc"
     ZDOTDIR="$BT_USER_ZDOTDIR"
+    [[ -n "$BT_SHORTCUTS" && -f "$BT_SHORTCUTS" ]] && source "$BT_SHORTCUTS"
     [[ -n "$BT_START_DIR" && -d "$BT_START_DIR" ]] && cd "$BT_START_DIR"
     autoload -Uz add-zsh-hook
     __bt_b64() { printf %s "$1" | base64 | tr -d '\n'; }
@@ -48,6 +49,7 @@ public enum ShellIntegration {
     static let bashrc = #"""
     # Better-Terminal shell integration (bash)
     if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile"; elif [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi
+    [ -n "$BT_SHORTCUTS" ] && [ -f "$BT_SHORTCUTS" ] && . "$BT_SHORTCUTS"
     [ -n "$BT_START_DIR" ] && [ -d "$BT_START_DIR" ] && cd "$BT_START_DIR"
     __bt_b64() { printf %s "$1" | base64 | tr -d '\n'; }
     __bt_emit() { [ -n "$BT_EVENT_FILE" ] && printf '%s\t%s\n' "$1" "$2" >> "$BT_EVENT_FILE"; }
@@ -72,6 +74,7 @@ public enum ShellIntegration {
 
     static let fish = #"""
     # Better-Terminal shell integration (fish)
+    if test -n "$BT_SHORTCUTS"; and test -f "$BT_SHORTCUTS"; source "$BT_SHORTCUTS"; end
     if test -n "$BT_START_DIR"; and test -d "$BT_START_DIR"; cd "$BT_START_DIR"; end
     function __bt_emit
       test -n "$BT_EVENT_FILE"; and printf '%s\t%s\n' $argv[1] $argv[2] >> "$BT_EVENT_FILE"
@@ -122,6 +125,25 @@ public enum ShellIntegration {
         case .other:
             return LaunchSpec(args: ["-l"], env: env)
         }
+    }
+
+    /// Alias definitions for `kind` (zsh, bash, fish). Extra arguments typed after a shortcut are appended to it.
+    public static func renderShortcuts(_ list: [CommandShortcut], kind: Kind) -> String {
+        let items = list.filter(\.isValid)
+        func sh(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        switch kind {
+        case .zsh, .bash: return items.map { "alias \($0.name)=\(sh($0.command.trimmingCharacters(in: .whitespacesAndNewlines)))" }.joined(separator: "\n") + "\n"
+        case .fish: return items.map { "alias \($0.name) \(fishQuote($0.command.trimmingCharacters(in: .whitespacesAndNewlines)))" }.joined(separator: "\n") + "\n"
+        case .other: return ""
+        }
+    }
+
+    /// Writes the shortcuts file for the shell and returns its path (nil for shells without alias support here).
+    public static func writeShortcuts(_ list: [CommandShortcut], kind: Kind, into dir: URL) -> String? {
+        guard kind != .other else { return nil }
+        let url = dir.appendingPathComponent(kind == .fish ? "shortcuts.fish" : "shortcuts.sh")
+        try? renderShortcuts(list, kind: kind).write(to: url, atomically: true, encoding: .utf8)
+        return url.path
     }
 
     /// Single-quotes a string for fish (paths like "Application Support" contain spaces).

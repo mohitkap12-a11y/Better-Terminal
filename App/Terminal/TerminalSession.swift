@@ -140,10 +140,12 @@ final class SwiftTermSession: NSObject, TerminalSession, LocalProcessTerminalVie
         get { view.onPaste }
         set { view.onPaste = newValue }
     }
+    private let shortcuts: [CommandShortcut]
     private var keyMonitor: Any?
     private var menuHandlers: [MenuHandler] = []
 
-    init(tab: TerminalTab, integrationDir: URL, eventFile: URL, restoredText: String? = nil, callbacks: Callbacks) {
+    init(tab: TerminalTab, integrationDir: URL, eventFile: URL, shortcuts: [CommandShortcut] = [], restoredText: String? = nil, callbacks: Callbacks) {
+        self.shortcuts = shortcuts
         self.tracker = CommandTracker(cwd: tab.cwd)
         self.callbacks = callbacks
         self.shellKind = ShellIntegration.kind(forShellPath: tab.shell)
@@ -202,7 +204,9 @@ final class SwiftTermSession: NSObject, TerminalSession, LocalProcessTerminalVie
                                                baseEnv: ProcessInfo.processInfo.environment,
                                                integrationDir: integrationDir,
                                                eventFile: eventFile.path)
-        let envArray = spec.env.map { "\($0.key)=\($0.value)" }
+        var env = spec.env
+        if let f = ShellIntegration.writeShortcuts(shortcuts, kind: shellKind, into: integrationDir) { env["BT_SHORTCUTS"] = f }
+        let envArray = env.map { "\($0.key)=\($0.value)" }
         view.startProcess(executable: tab.shell, args: spec.args, environment: envArray, execName: nil)
     }
 

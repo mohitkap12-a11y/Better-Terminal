@@ -13,6 +13,7 @@ struct SettingsPage: View {
                     TerminalSection()
                     TemplatesSection()
                     SavedCommandsSection()
+                    ShortcutsEditorSection()
                     UpdatesSection()
                     DataSection()
                     SupportSection()
@@ -287,6 +288,43 @@ private struct SavedCommandsSection: View {
     }
 }
 
+private struct ShortcutsEditorSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+    @State private var name = ""
+    @State private var command = ""
+
+    private var nameTaken: Bool { model.state.shortcuts.contains { $0.name == name.trimmingCharacters(in: .whitespaces) } }
+    private var canAdd: Bool {
+        CommandShortcut(name: name.trimmingCharacters(in: .whitespaces), command: command).isValid && !nameTaken
+    }
+
+    var body: some View {
+        SettingsSection(title: "Command shortcuts", subtitle: "Type a short name instead of a long command. Works in zsh, bash and fish; applies to terminals you open next. Included in Export") {
+            if model.state.shortcuts.isEmpty {
+                Text("No shortcuts yet. Add one below, for example gpush for git push origin main.")
+                    .font(.system(size: 12.5)).foregroundStyle(theme.muted).padding(.vertical, 10)
+            }
+            ForEach(model.state.shortcuts) { x in
+                SettingsRow(title: x.name, subtitle: x.command) {
+                    PillButton(title: "Delete") { model.state.shortcuts.removeAll { $0.id == x.id } }
+                }
+            }
+            HStack(spacing: 8) {
+                TextField("gpush", text: $name).frame(width: 130)
+                Text("→").foregroundStyle(theme.muted)
+                TextField("git push origin main", text: $command)
+                PillButton(title: "Add") {
+                    if model.state.addShortcut(name: name, command: command) { name = ""; command = "" }
+                }
+                .disabled(!canAdd)
+            }
+            .font(.system(.body, design: .monospaced))
+            .padding(.vertical, 10)
+        }
+    }
+}
+
 private struct SavedCommandEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -457,6 +495,7 @@ private struct ExportSheet: View {
         case .themes: return n(s.customThemes.count, "theme", "themes")
         case .templates: return n(s.templates.count, "template", "templates")
         case .savedCommands: return n(s.savedCommands.count, "command", "commands")
+        case .shortcuts: return n(s.shortcuts.count, "shortcut", "shortcuts")
         case .workspaces: return n(s.workspaces.count, "workspace", "workspaces") + ", " + n(s.workspaces.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")
         }
     }
@@ -518,6 +557,7 @@ private struct ImportSheet: View {
         case .themes: return n(bundle.themes?.count ?? 0, "theme", "themes")
         case .templates: return n(bundle.templates?.count ?? 0, "template", "templates")
         case .savedCommands: return n(bundle.savedCommands?.count ?? 0, "command", "commands")
+        case .shortcuts: return n(bundle.shortcuts?.count ?? 0, "shortcut", "shortcuts")
         case .workspaces:
             let ws = bundle.workspaces?.workspaces ?? []
             return n(ws.count, "workspace", "workspaces") + ", " + n(ws.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")

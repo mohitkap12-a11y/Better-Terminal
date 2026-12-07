@@ -33,6 +33,10 @@ Open Settings with ⌘, or the gear at the bottom of the sidebar. It opens insid
 
 List of saved templates with **Open**, **Edit** and **Delete**, and **Save as Template** for the current workspace. See [Templates](templates.html).
 
+## Command shortcuts
+
+Give a long command a short name, like `gpush` for `git push origin main`. Add them under **Settings ▸ Command shortcuts**. They are shell aliases for zsh, bash and fish (and PowerShell on Windows and Linux), so extra arguments are passed along: `gpush --force-with-lease`. Names use letters, digits, `_`, `.` and `-`. New terminals pick changes up; open ones keep what they started with. Shortcuts are included in **Data ▸ Export** and come back with **Import**.
+
 ## Updates
 
 | Setting | Default | What it does |

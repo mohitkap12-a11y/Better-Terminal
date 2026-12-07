@@ -11,6 +11,7 @@ const zprofile = `[[ -n "$BT_USER_ZDOTDIR" && -f "$BT_USER_ZDOTDIR/.zprofile" ]]
 const zshrc = `# Better Terminal shell integration (zsh)
 [[ -n "$BT_USER_ZDOTDIR" && -f "$BT_USER_ZDOTDIR/.zshrc" ]] && source "$BT_USER_ZDOTDIR/.zshrc"
 ZDOTDIR="$BT_USER_ZDOTDIR"
+[[ -n "$BT_SHORTCUTS" && -f "$BT_SHORTCUTS" ]] && source "$BT_SHORTCUTS"
 [[ -n "$BT_START_DIR" && -d "$BT_START_DIR" ]] && cd "$BT_START_DIR"
 autoload -Uz add-zsh-hook
 __bt_b64() { printf %s "$1" | base64 | tr -d '\\n'; }
@@ -26,6 +27,7 @@ add-zsh-hook precmd __bt_precmd
 `;
 const bashrc = `# Better Terminal shell integration (bash)
 if [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; elif [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile"; fi
+[ -n "$BT_SHORTCUTS" ] && [ -f "$BT_SHORTCUTS" ] && . "$BT_SHORTCUTS"
 [ -n "$BT_START_DIR" ] && [ -d "$BT_START_DIR" ] && cd "$BT_START_DIR"
 __bt_b64() { printf %s "$1" | base64 | tr -d '\\n'; }
 __bt_emit() { [ -n "$BT_EVENT_FILE" ] && printf '%s\\t%s\\n' "$1" "$2" >> "$BT_EVENT_FILE"; }
@@ -48,6 +50,7 @@ trap '__bt_debug' DEBUG
 PROMPT_COMMAND="__bt_precmd\${PROMPT_COMMAND:+;$PROMPT_COMMAND};__bt_arm"
 `;
 const fish = `# Better Terminal shell integration (fish)
+if test -n "$BT_SHORTCUTS"; and test -f "$BT_SHORTCUTS"; source "$BT_SHORTCUTS"; end
 if test -n "$BT_START_DIR"; and test -d "$BT_START_DIR"; cd "$BT_START_DIR"; end
 function __bt_emit
   test -n "$BT_EVENT_FILE"; and printf '%s\\t%s\\n' $argv[1] $argv[2] >> "$BT_EVENT_FILE"
@@ -96,6 +99,7 @@ function global:prompt {
   __bt_emit C (__bt_b64 $executionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath)
   if ($global:__bt_userPrompt) { & $global:__bt_userPrompt } else { "PS $($executionContext.SessionState.Path.CurrentLocation)> " }
 }
+if ($env:BT_SHORTCUTS -and (Test-Path -LiteralPath $env:BT_SHORTCUTS)) { . $env:BT_SHORTCUTS }
 if ($env:BT_START_DIR -and (Test-Path -LiteralPath $env:BT_START_DIR)) { Set-Location -LiteralPath $env:BT_START_DIR }
 `;
 
@@ -107,6 +111,28 @@ function install(dir) {
   fs.writeFileSync(path.join(dir, 'bash/bashrc.sh'), bashrc);
   fs.writeFileSync(path.join(dir, 'fish/bt.fish'), fish);
   fs.writeFileSync(path.join(dir, 'pwsh/bt.ps1'), ps1);
+}
+
+const SHORTCUT_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
+const validShortcut = x => x && typeof x.name === 'string' && typeof x.command === 'string' && SHORTCUT_NAME.test(x.name) && x.command.trim() !== '' && !/[\r\n]/.test(x.command);
+const shQuote = v => "'" + v.replace(/'/g, "'\\''") + "'";
+/** Alias definitions for one shell kind. Extra arguments typed after a shortcut are appended to its command. */
+function renderShortcuts(k, list) {
+  const items = (Array.isArray(list) ? list : []).filter(validShortcut);
+  switch (k) {
+    case 'zsh': case 'bash': return items.map(x => `alias ${x.name}=${shQuote(x.command.trim())}`).join('\n') + '\n';
+    case 'fish': return items.map(x => `alias ${x.name} ${fishQuote(x.command.trim())}`).join('\n') + '\n';
+    case 'pwsh': return items.map(x => `Remove-Item Alias:${x.name} -ErrorAction SilentlyContinue; function global:${x.name} { ${x.command.trim()} @args }`).join('\n') + '\n';
+    default: return '';
+  }
+}
+const SHORTCUT_EXT = { zsh: 'sh', bash: 'sh', fish: 'fish', pwsh: 'ps1' };
+/** Writes the shortcuts file for shell kind `k`; returns its path ('' when the shell has none). */
+function writeShortcuts(dir, k, list) {
+  if (!SHORTCUT_EXT[k]) return '';
+  const f = path.join(dir, 'shortcuts-' + k + '.' + SHORTCUT_EXT[k]);
+  fs.writeFileSync(f, renderShortcuts(k, list));
+  return f;
 }
 
 function kind(shellPath) {
@@ -164,4 +190,4 @@ function parseEvent(line) {
   return null;
 }
 
-module.exports = { install, kind, launchSpec, parseEvent, decodeBase64, fishQuote, psQuote };
+module.exports = { renderShortcuts, writeShortcuts, validShortcut, SHORTCUT_NAME, install, kind, launchSpec, parseEvent, decodeBase64, fishQuote, psQuote };

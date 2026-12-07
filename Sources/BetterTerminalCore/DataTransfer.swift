@@ -7,11 +7,12 @@ import Foundation
 ///     themes.json          imported colour themes
 ///     templates.json       workspace templates
 ///     saved-commands.json  saved commands
+///     shortcuts.json       command shortcuts (aliases)
 ///     workspaces.json      workspaces, tabs, layouts (no history, no terminal text)
 ///
 /// Command history and terminal text are never exported: they can contain secrets.
 public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiable {
-    case settings, themes, templates, savedCommands, workspaces
+    case settings, themes, templates, savedCommands, shortcuts, workspaces
 
     public var id: String { rawValue }
 
@@ -21,6 +22,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .themes: return "Imported themes"
         case .templates: return "Workspace templates"
         case .savedCommands: return "Saved commands"
+        case .shortcuts: return "Command shortcuts"
         case .workspaces: return "Workspaces and tabs"
         }
     }
@@ -31,6 +33,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .themes: return "Colour themes imported from iTerm2, Ghostty or kitty"
         case .templates: return "Layouts, folders and startup commands"
         case .savedCommands: return "Commands from ⌘K ▸ Saved"
+        case .shortcuts: return "Short names that expand to long commands, like gpush"
         case .workspaces: return "Names, colours, layouts, tabs and their folders. Not history or terminal text"
         }
     }
@@ -41,6 +44,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .themes: return "themes.json"
         case .templates: return "templates.json"
         case .savedCommands: return "saved-commands.json"
+        case .shortcuts: return "shortcuts.json"
         case .workspaces: return "workspaces.json"
         }
     }
@@ -156,6 +160,7 @@ public struct ExportBundle: Sendable {
     public var themes: [CustomTheme]?
     public var templates: [WorkspaceTemplate]?
     public var savedCommands: [SavedCommand]?
+    public var shortcuts: [CommandShortcut]?
     public var workspaces: ExportedWorkspaces?
 
     /// Categories actually present (listed in the manifest and with a readable file).
@@ -166,6 +171,7 @@ public struct ExportBundle: Sendable {
             case .themes: return themes != nil
             case .templates: return templates != nil
             case .savedCommands: return savedCommands != nil
+            case .shortcuts: return shortcuts != nil
             case .workspaces: return workspaces != nil
             }
         }
@@ -178,6 +184,7 @@ public struct ExportBundle: Sendable {
         if categories.contains(.themes) { themes = state.customThemes }
         if categories.contains(.templates) { templates = state.templates }
         if categories.contains(.savedCommands) { savedCommands = state.savedCommands }
+        if categories.contains(.shortcuts) { shortcuts = state.shortcuts }
         if categories.contains(.workspaces) {
             workspaces = ExportedWorkspaces(workspaces: state.workspaces, activeWorkspaceID: state.activeWorkspaceID)
         }
@@ -203,6 +210,7 @@ public struct ExportBundle: Sendable {
         try put(themes, ExportCategory.themes.fileName)
         try put(templates, ExportCategory.templates.fileName)
         try put(savedCommands, ExportCategory.savedCommands.fileName)
+        try put(shortcuts, ExportCategory.shortcuts.fileName)
         try put(workspaces, ExportCategory.workspaces.fileName)
     }
 
@@ -227,6 +235,7 @@ public struct ExportBundle: Sendable {
         themes = try get([CustomTheme].self, .themes)
         templates = try get([WorkspaceTemplate].self, .templates)
         savedCommands = try get([SavedCommand].self, .savedCommands)
+        shortcuts = try get([CommandShortcut].self, .shortcuts)
         workspaces = try get(ExportedWorkspaces.self, .workspaces)
     }
 
@@ -250,6 +259,7 @@ public struct ImportOutcome: Sendable {
     public var addedThemes = 0
     public var addedTemplates = 0
     public var addedSavedCommands = 0
+    public var addedShortcuts = 0
     public var settingsApplied = false
 
     public var summary: String {
@@ -260,6 +270,7 @@ public struct ImportOutcome: Sendable {
         count(addedThemes, "theme", "themes")
         count(addedTemplates, "template", "templates")
         count(addedSavedCommands, "saved command", "saved commands")
+        count(addedShortcuts, "shortcut", "shortcuts")
         return parts.isEmpty ? "Nothing new to import." : "Imported " + parts.joined(separator: ", ") + "."
     }
 }
@@ -297,6 +308,13 @@ extension AppState {
             if mode == .replace { s.savedCommands = [] }
             for c in saved {
                 if s.saveCommand(c.command, name: c.name) { out.addedSavedCommands += 1 }
+            }
+        }
+
+        if categories.contains(.shortcuts), let list = bundle.shortcuts {
+            if mode == .replace { s.shortcuts = [] }
+            for x in list where x.isValid {
+                if s.addShortcut(name: x.name, command: x.command) { out.addedShortcuts += 1 }
             }
         }
 

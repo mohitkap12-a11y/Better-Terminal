@@ -37,6 +37,18 @@ final class DataTransferTests: XCTestCase {
         XCTAssertEqual(back.workspaces?.workspaces, state.workspaces)
     }
 
+    func testShortcutsRoundTripAndRender() throws {
+        var state = sampleState()
+        XCTAssertTrue(state.addShortcut(name: "gpush", command: "git push origin 'main'"))
+        XCTAssertFalse(state.addShortcut(name: "gpush", command: "x"), "duplicate name")
+        XCTAssertFalse(state.addShortcut(name: "bad name", command: "x"))
+        let dir = tempDir()
+        try ExportBundle(state: state, categories: [.shortcuts], appVersion: "1").write(to: dir)
+        XCTAssertEqual(try ExportBundle(contentsOf: dir).shortcuts, state.shortcuts)
+        XCTAssertEqual(ShellIntegration.renderShortcuts(state.shortcuts, kind: .bash),
+                       "alias gpush='git push origin '\\''main'\\'''\n")
+    }
+
     func testOnlySelectedCategoriesAreWritten() throws {
         let dir = tempDir()
         try ExportBundle(state: sampleState(), categories: [.savedCommands], appVersion: "1").write(to: dir)

@@ -1,7 +1,7 @@
 {
   "name": "better-terminal",
   "productName": "Better Terminal",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A modern terminal with workspaces, pane layouts and per-tab history.",
   "homepage": "https://mohitkap12-a11y.github.io/Better-Terminal/",
   "author": {

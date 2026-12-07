@@ -12,7 +12,7 @@ const FIELDS = {
   restoreTerminalText: T.bool, confirmCloseRunning: T.bool, rightClickCopies: T.bool, shellPath: T.str,
   notifyLongCommands: T.bool, notifyAfterSeconds: T.num(1, 3600),
   quickTerminalEnabled: T.bool, quickTerminalHotkey: T.str, updateChannel: T.oneOf('stable', 'beta'),
-  sshReconnect: T.bool, sshProfiles: T.arr, savedCommands: T.arr
+  sshReconnect: T.bool, sshProfiles: T.arr, savedCommands: T.arr, shortcuts: T.arr
 };
 
 /** Where the file lives; `dataDir` is used when given (tests, --profile-dir). */
