@@ -33,7 +33,7 @@ kbd, .kbd { font: 11px/1 var(--ui-font); color: var(--muted); background: var(--
 
 /* ------------------------------------------------------------------ sidebar */
 #sidebar-slot { width: var(--sidebar-w); flex: none; position: relative; transition: width .22s cubic-bezier(.4,0,.2,1); }
-#sidebar-slot.rail { width: 64px; }
+#sidebar-slot.slot-rail { width: 64px; }
 /* Sidebar is always out of flow inside the slot: peeking/unpeeking only resizes the overlay, never shifts #main. */
 #sidebar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--sidebar-w); background: var(--sidebar); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; min-height: 0; transition: width .22s cubic-bezier(.4,0,.2,1); user-select: none; will-change: width; }
 #sidebar.rail { width: 64px; }

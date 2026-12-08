@@ -4,6 +4,9 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Fixed
+- **Windows and Linux: sidebar showed no labels** (workspace names, tabs, Search, Settings) when expanded, and showed a shortcut instead of the workspace name. Introduced in 0.6.0-beta.1.
+
 ## [0.6.0] - 2026-12-07
 Command shortcuts, a Windows/Linux sidebar fix and a refreshed website. Release notes shown in the update window: [docs/release-notes/v0.6.0.md](docs/release-notes/v0.6.0.md).
 

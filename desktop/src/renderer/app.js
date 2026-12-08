@@ -498,7 +498,7 @@ function setPeek(on) {
 function renderSidebar() {
   const sb = $('#sidebar');
   const rail = !!S.sidebarCollapsed && !sidebarPeek;
-  $('#sidebar-slot').classList.toggle('rail', !!S.sidebarCollapsed);
+  $('#sidebar-slot').classList.toggle('slot-rail', !!S.sidebarCollapsed);
   sb.classList.toggle('rail', rail);
   sb.classList.toggle('peek', !!S.sidebarCollapsed && sidebarPeek);
   sb.innerHTML = '';
