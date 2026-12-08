@@ -5,276 +5,303 @@
 <title>Better Terminal: product posts</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #222; font-family: Inter, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { background: #000; font-family: Inter, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- canvas ---------- */
   .post {
+    --t: #4DA3FF; --t2: #6BF5CC;
     position: relative; width: 1100px; height: 658px; overflow: hidden; margin: 0 auto 24px;
-    background: #94A3B4;
-    color: #0E1822;
+    background: #07080B; color: #F4F5F9; isolation: isolate;
   }
-  /* halftone dots, fading toward the bottom */
-  .post::before {
-    content: ""; position: absolute; inset: 0;
-    background-image: radial-gradient(rgba(20,34,52,.16) 1px, transparent 1.3px);
-    background-size: 6px 6px;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%, #000 70%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 45%, #000 70%, transparent 100%);
+  .glow { position: absolute; border-radius: 50%; filter: blur(70px); z-index: -2; }
+  .grid {
+    position: absolute; inset: 0; z-index: -1;
+    background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 10%, transparent 75%);
   }
-  canvas.land { position: absolute; left: 0; bottom: 0; width: 1100px; height: 658px; image-rendering: pixelated; }
-  .copy { position: absolute; left: 74px; top: 92px; width: 520px; z-index: 3; }
-  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; margin-bottom: 22px; letter-spacing: -.01em; }
-  .brand img { width: 40px; height: 40px; border-radius: 9px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-  h1 { font-family: "Inter Display", Inter, sans-serif; font-weight: 800; font-size: 52px; line-height: 1.02; letter-spacing: -.035em; }
-  p.sub { margin-top: 18px; font-size: 19.5px; line-height: 1.38; color: #1E2D3C; max-width: 440px; letter-spacing: -.005em; }
-  .cta { display: inline-block; margin-top: 30px; padding: 14px 22px; border-radius: 10px; background: #EFE3C8; font-weight: 600; font-size: 21px; box-shadow: 0 3px 0 #B9A985, 0 8px 18px rgba(0,0,0,.18); }
-  .cta.mono { font-family: "JetBrains Mono", monospace; font-size: 15px; font-weight: 500; }
-  .small { margin-top: 14px; font-size: 14px; color: #2A3A4A; }
+  .grain {
+    position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
 
-  /* floating dark pill (top right) */
-  .pill {
-    position: absolute; z-index: 5; display: flex; align-items: center; gap: 18px;
-    background: #17181B; color: #EDEDF0; border-radius: 14px; padding: 12px 20px;
-    font-size: 17px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.07);
-    white-space: nowrap;
+  /* ---------- type ---------- */
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px; font-family: "JetBrains Mono", monospace; font-size: 12.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: #98A2B6; font-weight: 500;
   }
-  .kbd { font-family: Inter; font-weight: 600; font-size: 13px; color: #9B9BA3; background: #26272B; border-radius: 6px; padding: 3px 7px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--t); box-shadow: 0 0 12px var(--t); }
+  h1 {
+    font-family: "Inter Display", Inter, sans-serif; font-weight: 750; font-size: 54px; line-height: 1.03;
+    letter-spacing: -.038em; margin-top: 18px;
+  }
+  h1 em { font-style: normal; background: linear-gradient(100deg, var(--t), var(--t2)); -webkit-background-clip: text; color: transparent; }
+  .sub { margin-top: 18px; font-size: 18px; line-height: 1.5; color: #98A2B6; max-width: 410px; letter-spacing: -.006em; }
+  .sub b { color: #E4E7EE; font-weight: 500; }
 
-  /* dark app panel */
+  /* ---------- footer ---------- */
+  .foot {
+    position: absolute; left: 56px; right: 56px; bottom: 30px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 13.5px; color: #8A93A6; z-index: 10;
+  }
+  .foot .logo { display: flex; align-items: center; gap: 10px; color: #E4E7EE; font-weight: 600; letter-spacing: -.01em; }
+  .foot img { width: 24px; height: 24px; border-radius: 6px; }
+  .foot .plat { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .08em; }
+
+  /* ---------- UI pieces ---------- */
   .win {
-    position: absolute; z-index: 4; background: #131315; color: #E8E8EA; border-radius: 14px;
-    box-shadow: 0 24px 60px rgba(10,20,35,.45), 0 0 0 1px rgba(255,255,255,.08);
-    overflow: hidden;
+    position: absolute; background: #0E1015; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.06);
   }
-  .win .bar { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1A1A1D; border-bottom: 1px solid #26262A; font-size: 12.5px; color: #9B9BA3; }
-  .tl { display: flex; gap: 7px; margin-right: 10px; }
-  .tl i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .win .bar {
+    height: 38px; display: flex; align-items: center; padding: 0 14px; gap: 10px; font-size: 12.5px; color: #8A93A6;
+    background: linear-gradient(#16181F, #121419); border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .tl { display: flex; gap: 7px; } .tl i { width: 11px; height: 11px; border-radius: 50%; display: block; }
   .tl i:nth-child(1) { background: #FF5F57; } .tl i:nth-child(2) { background: #FEBC2E; } .tl i:nth-child(3) { background: #28C840; }
-  .term { font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.62; padding: 14px 16px; white-space: pre; }
-  .g { color: #5FD38D; } .r { color: #FF6B6B; } .y { color: #E5B567; } .b { color: #6AB0FF; } .m { color: #7E7E88; } .c { color: #67D5E0; }
-  .cursor { display: inline-block; width: 8px; height: 15px; background: #E8E8EA; vertical-align: -2px; }
-  .shot { position: absolute; z-index: 4; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(10,20,35,.45), 0 0 0 1px rgba(255,255,255,.1); }
-  .shot img { display: block; }
+  .bar .ttl { flex: 1; text-align: center; margin-right: 47px; }
+  .term { font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.7; padding: 16px 18px; white-space: pre; color: #D9DCE3; }
+  .m { color: #5E6677; } .g { color: #3DDC97; } .r { color: #FF6B6B; } .b { color: #4DA3FF; } .y { color: #FFD45E; } .p { color: #B48CFF; }
+  .cur { display: inline-block; width: 8px; height: 16px; background: var(--t); vertical-align: -3px; box-shadow: 0 0 10px var(--t); }
+
+  .card {
+    position: absolute; border-radius: 14px; background: rgba(22,25,32,.82); backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .key {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 58px; height: 58px; padding: 0 14px;
+    border-radius: 13px; font-size: 24px; font-weight: 500; color: #E9ECF2;
+    background: linear-gradient(180deg, #2A2E37, #1A1D24);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.35), 0 5px 0 #0B0C10, 0 14px 30px rgba(0,0,0,.55);
+  }
+  .key.lit { color: var(--t); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 5px 0 #0B0C10, 0 0 0 1px color-mix(in srgb, var(--t) 50%, transparent), 0 14px 40px color-mix(in srgb, var(--t) 35%, transparent); }
+  .plus { color: #5E6677; font-size: 20px; margin: 0 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; font-size: 13px; color: #C9CEDA;
+    background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 </style>
 </head>
 <body>
 
-<!-- 1. Hero -->
-<section class="post" id="p1" data-seed="3">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <div class="brand"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</div>
-    <h1>Every project gets its own terminal.</h1>
-    <p class="sub">Workspaces, pane layouts and history for every tab. On macOS, Windows and Linux.</p>
+<!-- ============ 1. HERO ============ -->
+<section class="post" id="p1" style="--t:#4DA3FF; --t2:#6BF5CC">
+  <div class="glow" style="width:700px;height:380px;left:200px;top:300px;background:rgba(77,140,255,.42)"></div>
+  <div class="glow" style="width:360px;height:260px;left:640px;top:380px;background:rgba(107,245,204,.22)"></div>
+  <div class="glow" style="width:320px;height:240px;left:120px;top:420px;background:rgba(150,105,255,.25)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;top:58px;left:0;right:0;text-align:center;">
+    <span class="eyebrow">Better Terminal 0.6</span>
+    <h1 style="font-size:58px">Every project gets <em>its own terminal.</em></h1>
+    <p class="sub" style="margin:16px auto 0;max-width:560px;font-size:18.5px">Workspaces, pane layouts and history for every tab, on macOS, Windows and Linux.</p>
   </div>
-  <div class="pill" style="right:52px; top:52px;">
-    <span><span class="dot" style="background:#4DA3FF"></span>&nbsp; Main <span class="kbd">⌃⌘1</span></span>
-    <span><span class="dot" style="background:#5FD38D"></span>&nbsp; api <span class="kbd">⌃⌘2</span></span>
-    <span><span class="dot" style="background:#E5915A"></span>&nbsp; web <span class="kbd">⌃⌘3</span></span>
+  <div class="win" style="left:96px;top:262px;width:908px;height:640px;border-radius:12px;box-shadow:0 -10px 80px rgba(77,140,255,.25), 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.2);">
+    <img src="../../docs/images/app-dark.png" style="width:955px;margin:-15px 0 0 -24px;display:block" alt="">
   </div>
-  <div class="shot" style="left:618px; top:126px; width:560px; height:470px;">
-    <img src="../../docs/images/app-dark.png" style="width:1100px; margin:-17px 0 0 -27px;" alt="">
-  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,#07080B);z-index:5"></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 2. Resume -->
-<section class="post" id="p2" data-seed="11">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <h1>Quit at six.<br>Pick up at nine.</h1>
-    <p class="sub">Workspaces, tabs, layouts, history and the text on screen all come back after a relaunch.</p>
+<!-- ============ 2. RESUME ============ -->
+<section class="post" id="p2" style="--t:#6BF5CC; --t2:#4DA3FF">
+  <div class="glow" style="width:520px;height:420px;left:600px;top:120px;background:rgba(107,245,204,.22)"></div>
+  <div class="glow" style="width:420px;height:320px;left:780px;top:320px;background:rgba(77,140,255,.3)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:64px;top:110px;">
+    <span class="eyebrow">Resume on relaunch</span>
+    <h1>Quit at six.<br><em>Pick up at nine.</em></h1>
+    <p class="sub">Workspaces, tabs, layouts, history <b>and the text on screen</b> come back exactly where you left them.</p>
   </div>
-  <div class="pill" style="right:60px; top:58px;">
-    <span style="color:#5FD38D">↻</span> 4 workspaces <span style="color:#55555C">·</span> 12 tabs <span style="color:#55555C">·</span> restored
-  </div>
-  <div class="win" style="left:610px; top:150px; width:440px; height:372px;">
-    <div class="bar"><span class="tl"><i></i><i></i><i></i></span>~/projects/api</div>
-<div class="term"><span class="m">dev@macbook api % npm test
- ✓ src/auth.test.ts   (8 tests)
- ✓ src/routes.test.ts (14 tests)
- ✓ src/db.test.ts     (6 tests)
+  <div class="win" style="left:560px;top:92px;width:480px;height:400px;">
+    <div class="bar"><span class="tl"><i></i><i></i><i></i></span><span class="ttl">api — zsh</span></div>
+<div class="term"><span class="m">~/api % npm test
 
- Test Files  3 passed (3)
-      Tests  28 passed (28)
-dev@macbook api % git commit -m "auth"
-[main 4e1a9c2] auth
- 3 files changed, 64 insertions(+)</span>
-<span style="color:#4DA3FF">──────── restored · Tue 9:02 AM ────────</span>
-dev@macbook api % <span class="cursor"></span></div>
+ ✓ src/auth.test.ts      8 tests
+ ✓ src/routes.test.ts   14 tests
+ ✓ src/db.test.ts        6 tests
+
+ Tests  28 passed (28)
+~/api % git commit -am "auth flow"
+[main 4e1a9c2] auth flow</span>
+
+<span style="color:#6BF5CC">───────────  restored · Tue 9:02  ───────────</span>
+
+~/api % <span class="cur"></span></div>
   </div>
+  <div class="card" style="left:500px;top:438px;width:300px;padding:16px 18px;display:flex;gap:14px;align-items:center;">
+    <div style="width:38px;height:38px;border-radius:10px;background:rgba(107,245,204,.12);display:grid;place-items:center;color:#6BF5CC;font-size:20px;box-shadow:inset 0 0 0 1px rgba(107,245,204,.3)">↻</div>
+    <div><div style="font-weight:600;font-size:14.5px">Session restored</div>
+    <div style="color:#8A93A6;font-size:13px;margin-top:2px">4 workspaces · 12 tabs · 6 panes</div></div>
+  </div>
+  <div class="foot"><span class="logo"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</span><span class="plat">MACOS · WINDOWS · LINUX</span></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 3. History -->
-<section class="post" id="p3" data-seed="23">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <h1>Every tab remembers what you ran.</h1>
-    <p class="sub">Search a tab's history, insert with ⏎, run with ⌘⏎. Failed commands are marked in red.</p>
+<!-- ============ 3. HISTORY (UI left) ============ -->
+<section class="post" id="p3" style="--t:#FFD45E; --t2:#FF9F6B">
+  <div class="glow" style="width:520px;height:400px;left:40px;top:140px;background:rgba(255,180,80,.2)"></div>
+  <div class="glow" style="width:380px;height:300px;left:260px;top:320px;background:rgba(150,105,255,.24)"></div>
+  <div class="grid"></div>
+  <div class="win" style="left:56px;top:110px;width:470px;height:330px;opacity:.9">
+    <div class="bar"><span class="tl"><i></i><i></i><i></i></span><span class="ttl">web — zsh</span></div>
+<div class="term"><span class="m">~/web % git push origin main</span>
+<span class="r">error: failed to push some refs</span>
+<span class="m">hint: Updates were rejected because the
+hint: remote contains work you do not have</span>
+~/web % git pull --rebase
+Successfully rebased and updated main.
+~/web % <span class="cur"></span></div>
   </div>
-  <div class="pill" style="right:66px; top:58px;">
-    History <span class="kbd">⇧⌘H</span> <span style="color:#55555C">·</span> Palette <span class="kbd">⌘K</span>
-  </div>
-  <div class="win" style="left:640px; top:138px; width:400px; height:412px; padding:16px;">
-    <div style="display:flex;align-items:center;gap:10px;border:1.5px solid #4DA3FF;border-radius:10px;padding:10px 12px;font-size:15px;">
-      <span style="color:#7E7E88">⌕</span> git<span class="cursor" style="width:2px;height:17px;background:#4DA3FF"></span>
+  <div class="card" style="left:176px;top:244px;width:420px;padding:14px;">
+    <div style="display:flex;align-items:center;gap:10px;border-radius:10px;padding:11px 12px;font-size:15px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1.5px #FFD45E, 0 0 24px rgba(255,212,94,.18);">
+      <span style="color:#8A93A6">⌕</span>git<span style="width:2px;height:18px;background:#FFD45E;display:inline-block"></span>
+      <span style="margin-left:auto;font-size:11.5px;color:#8A93A6;font-family:'JetBrains Mono'">5 MATCHES</span>
     </div>
-    <div style="font-size:11px;color:#7E7E88;margin:14px 4px 8px;letter-spacing:.06em;font-weight:600;">TERMINAL 3 · 6 MATCHES</div>
-    <div id="hist"></div>
+    <div id="hist" style="margin-top:10px"></div>
   </div>
+  <div style="position:absolute;left:660px;top:150px;">
+    <span class="eyebrow">Per-tab history</span>
+    <h1>Every tab<br><em>remembers.</em></h1>
+    <p class="sub" style="max-width:380px">Search with <b>⇧⌘H</b>, insert with <b>⏎</b>, run with <b>⌘⏎</b>. Failed commands are marked in red.</p>
+  </div>
+  <div class="foot"><span class="logo"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</span><span class="plat">MACOS · WINDOWS · LINUX</span></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 4. Panes -->
-<section class="post" id="p4" data-seed="41">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <h1>Six panes.<br>One keystroke.</h1>
-    <p class="sub">Pick any rows × columns grid. Split, swap and move between panes, or type into all of them at once.</p>
-  </div>
-  <div class="pill" style="right:44px; top:52px; gap:14px;">
-    Split <span class="kbd">⌘D</span> <span style="color:#55555C">·</span> Down <span class="kbd">⇧⌘D</span> <span style="color:#55555C">·</span> Broadcast <span class="kbd">⌥⌘B</span>
-  </div>
-  <div class="win" style="left:600px; top:130px; width:450px; height:460px; padding:18px;">
-    <div style="font-size:14px;font-weight:600;margin-bottom:14px;">Pane layout</div>
-    <div id="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;"></div>
-    <div style="display:flex;gap:12px;margin-top:16px;font-size:13px;color:#9B9BA3;align-items:center;">
-      Custom
-      <span style="background:#222226;border-radius:8px;padding:6px 12px;color:#E8E8EA">Rows&nbsp; <b>2</b>&nbsp; − +</span>
-      <span style="background:#222226;border-radius:8px;padding:6px 12px;color:#E8E8EA">Columns&nbsp; <b>3</b>&nbsp; − +</span>
+<!-- ============ 4. PANES ============ -->
+<section class="post" id="p4" style="--t:#B48CFF; --t2:#FF6B9D">
+  <div class="glow" style="width:560px;height:420px;left:560px;top:110px;background:rgba(150,105,255,.32)"></div>
+  <div class="glow" style="width:320px;height:260px;left:860px;top:360px;background:rgba(255,107,157,.18)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:64px;top:96px;">
+    <span class="eyebrow">Pane layouts</span>
+    <h1>Six panes.<br><em>One keystroke.</em></h1>
+    <p class="sub">Any rows × columns grid. Split, swap and jump between panes, or type into all of them at once.</p>
+    <div style="margin-top:34px;display:flex;align-items:center;">
+      <span class="key">⌘</span><span class="plus">+</span><span class="key lit">D</span>
+      <span style="margin-left:18px;color:#8A93A6;font-size:14px">split right</span>
     </div>
   </div>
+  <div id="panes" style="position:absolute;left:560px;top:84px;width:480px;height:420px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:10px;"></div>
+  <div class="foot"><span class="logo"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</span><span class="plat">MACOS · WINDOWS · LINUX</span></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 5. Themes -->
-<section class="post" id="p5" data-seed="57">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <h1>Your terminal,<br>coloured your way.</h1>
-    <p class="sub">Sixteen themes in light and dark, each with its own ANSI palette. Or import iTerm2, Ghostty and kitty themes.</p>
+<!-- ============ 5. THEMES ============ -->
+<section class="post" id="p5" style="--t:#FF6B9D; --t2:#FFD45E">
+  <div class="glow" style="width:640px;height:360px;left:420px;top:200px;background:rgba(255,107,157,.2)"></div>
+  <div class="glow" style="width:420px;height:300px;left:700px;top:120px;background:rgba(77,140,255,.22)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:64px;top:118px;z-index:2">
+    <span class="eyebrow">Sixteen themes</span>
+    <h1>Your terminal,<br><em>coloured your way.</em></h1>
+    <p class="sub" style="max-width:360px">Light and dark, each with its own ANSI palette. Or import <b>iTerm2</b>, <b>Ghostty</b> and <b>kitty</b> themes.</p>
   </div>
-  <div id="themes" style="position:absolute;right:40px;top:56px;z-index:5;display:flex;flex-direction:column;gap:13px;align-items:flex-end;"></div>
+  <div id="fan" style="position:absolute;left:500px;top:0;width:600px;height:658px;"></div>
+  <div class="foot"><span class="logo"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</span><span class="plat">MACOS · WINDOWS · LINUX</span></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 6. Command shortcuts -->
-<section class="post" id="p6" data-seed="71">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <h1>Type <span style="font-family:'JetBrains Mono';font-weight:700;letter-spacing:-.04em">gpush</span>.<br>Run the whole thing.</h1>
-    <p class="sub">Name a long command once and use the short name in every new terminal. zsh, bash, fish and PowerShell.</p>
+<!-- ============ 6. COMMAND SHORTCUTS (centered) ============ -->
+<section class="post" id="p6" style="--t:#4DA3FF; --t2:#B48CFF">
+  <div class="glow" style="width:700px;height:300px;left:200px;top:300px;background:rgba(77,120,255,.32)"></div>
+  <div class="glow" style="width:300px;height:240px;left:700px;top:260px;background:rgba(150,105,255,.25)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;top:56px;left:0;right:0;text-align:center;">
+    <span class="eyebrow">Command shortcuts</span>
+    <h1 style="font-size:52px">Name it once. <em>Type it anywhere.</em></h1>
   </div>
-  <div class="pill" style="right:70px; top:56px; font-family:'JetBrains Mono'; font-weight:500; font-size:15.5px;">
-    <span class="b">gpush</span><span style="color:#55555C">→</span>git push origin main
+  <div style="position:absolute;top:220px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:26px;">
+    <div class="card" style="position:relative;padding:22px 30px;font-family:'JetBrains Mono';font-size:40px;font-weight:600;color:#4DA3FF;text-shadow:0 0 28px rgba(77,163,255,.5)">gpush</div>
+    <svg width="90" height="24" viewBox="0 0 90 24"><defs><linearGradient id="ar" x1="0" x2="1"><stop offset="0" stop-color="#4DA3FF" stop-opacity=".2"/><stop offset="1" stop-color="#B48CFF"/></linearGradient></defs><path d="M2 12h80M72 4l10 8-10 8" stroke="url(#ar)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="card" style="position:relative;padding:22px 30px;font-family:'JetBrains Mono';font-size:30px;color:#E9ECF2">git push origin main</div>
   </div>
-  <div class="win" style="left:612px; top:136px; width:440px; height:200px;">
-    <div class="bar"><span class="tl"><i></i><i></i><i></i></span>~/projects/web</div>
-<div class="term">dev@macbook web % <span class="b">gpush</span> -f
-<span class="m">→ git push origin main -f</span>
-Enumerating objects: 9, done.
-To github.com:dev/web.git
- + 4e1a9c2...b7d03f1 main -> main <span class="g">(forced)</span></div>
-  </div>
-  <div class="win" style="left:652px; top:358px; width:400px; height:230px; padding:16px 18px;">
-    <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Command shortcuts</div>
-    <div id="sc"></div>
-  </div>
+  <div id="sc" style="position:absolute;top:380px;left:0;right:0;display:flex;justify-content:center;gap:12px;"></div>
+  <p class="sub" style="position:absolute;top:448px;left:0;right:0;margin:0 auto;text-align:center;max-width:620px">Works in <b>zsh</b>, <b>bash</b>, <b>fish</b> and <b>PowerShell</b>. Extra arguments pass straight through.</p>
+  <div class="foot"><span class="logo"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</span><span class="plat">MACOS · WINDOWS · LINUX</span></div>
+  <div class="grain"></div>
 </section>
 
-<!-- 7. Free -->
-<section class="post" id="p7" data-seed="89">
-  <canvas class="land"></canvas>
-  <div class="copy">
-    <div class="brand"><img src="../../site/assets/icon-512.png" alt="">Better Terminal</div>
-    <h1>Free. Open source.<br>No account.</h1>
-    <p class="sub">No telemetry; the only network call is the update check. macOS 14+, Windows 10+ and Linux.</p>
-    <div class="cta mono" style="font-size:12px;white-space:nowrap;padding:13px 18px">brew install --cask mohitkap12-a11y/better-terminal/better-terminal</div>
+<!-- ============ 7. FREE (centered closer) ============ -->
+<section class="post" id="p7" style="--t:#6BF5CC; --t2:#4DA3FF">
+  <div class="glow" style="width:520px;height:420px;left:290px;top:40px;background:rgba(77,140,255,.36)"></div>
+  <div class="glow" style="width:360px;height:280px;left:520px;top:300px;background:rgba(107,245,204,.2)"></div>
+  <div class="glow" style="width:300px;height:260px;left:260px;top:320px;background:rgba(150,105,255,.22)"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;top:62px;left:0;right:0;text-align:center;">
+    <img src="../../site/assets/icon-512.png" style="width:96px;height:96px;border-radius:22px;box-shadow:0 20px 60px rgba(77,163,255,.45), 0 0 0 1px rgba(255,255,255,.12)" alt="">
+    <h1 style="font-size:60px;margin-top:26px">Free. Open source.<br><em>No account.</em></h1>
+    <p class="sub" style="margin:18px auto 0;max-width:560px">No telemetry. The only network call is the update check.</p>
+    <div style="margin-top:28px;display:inline-flex;align-items:center;gap:14px;padding:14px 20px;border-radius:12px;background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 20px 50px rgba(0,0,0,.5);font-family:'JetBrains Mono';font-size:14.5px;">
+      <span style="color:#6BF5CC">$</span><span>brew install --cask <span style="color:#8A93A6">mohitkap12-a11y/better-terminal/</span>better-terminal</span>
+    </div>
+    <div style="margin-top:22px;display:flex;justify-content:center;gap:10px">
+      <span class="chip">macOS 14+</span><span class="chip">Windows 10+</span><span class="chip">Linux x86_64</span><span class="chip"><span class="dot" style="background:#3DDC97"></span>MIT licensed</span>
+    </div>
   </div>
-  <div class="pill" style="right:56px; top:52px;">
-    <span style="color:#9B9BA3">MIT</span> <span style="color:#55555C">·</span> macOS <span style="color:#55555C">·</span> Windows <span style="color:#55555C">·</span> Linux
-  </div>
-  <div class="shot" style="left:628px; top:124px; width:560px; height:480px;">
-    <img src="../../docs/images/app-light.png" style="width:1100px; margin:-17px 0 0 -27px;" alt="">
-  </div>
+  <div class="grain"></div>
 </section>
 
 <script>
 // ---- history rows
 const hist = [
-  ['git status', '2m', 0], ['git pull --rebase', '14m', 0], ['git push origin main', '15m', 1],
-  ['git push origin main', '16m', 0], ['git log --oneline -5', '1h', 0], ['git checkout -b auth', 'yesterday', 0]
+  ['git pull --rebase', '2m', 0, 1], ['git push origin main', '3m', 1], ['git status', '14m', 0],
+  ['git log --oneline -5', '1h', 0], ['git checkout -b auth', 'yesterday', 0]
 ];
-document.getElementById('hist').innerHTML = hist.map(([c, t, f], i) => `
-  <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:9px;
-       background:${i === 0 ? '#1E2A3A' : '#1C1C1F'};font-family:'JetBrains Mono';font-size:13.5px;">
-    <span class="dot" style="background:${f ? '#FF5F57' : '#3C3C42'}"></span>
-    <span style="flex:1">${c}</span><span style="font-family:Inter;font-size:12px;color:#7E7E88">${t}</span>
+document.getElementById('hist').innerHTML = hist.map(([c, t, f, sel]) => `
+  <div style="display:flex;align-items:center;gap:11px;padding:10px 12px;margin-bottom:4px;border-radius:9px;
+       background:${sel ? 'rgba(255,212,94,.1)' : 'transparent'};font-family:'JetBrains Mono';font-size:13.5px;color:${sel ? '#fff' : '#C9CEDA'}">
+    <span class="dot" style="background:${f ? '#FF5F57' : 'rgba(255,255,255,.14)'};${f ? 'box-shadow:0 0 10px #FF5F57' : ''}"></span>
+    <span style="flex:1">${c}</span>
+    ${sel ? '<span style="font-family:Inter;font-size:11px;color:#0E1015;background:#FFD45E;border-radius:5px;padding:2px 6px;font-weight:600">⏎</span>' : ''}
+    <span style="font-family:Inter;font-size:12px;color:#5E6677">${t}</span>
   </div>`).join('');
 
-// ---- layout grid
-const layouts = [[1,1],[1,2],[2,1],[1,3],[2,2],[2,3],[3,2],[3,1],[3,3]];
-document.getElementById('grid').innerHTML = layouts.map(([r, c]) => {
-  const on = r === 2 && c === 3;
-  const cells = Array.from({ length: r * c }, () => `<i style="background:${on ? '#4DA3FF' : '#3A3A40'};border-radius:3px;display:block"></i>`).join('');
-  return `<div style="background:${on ? '#1E2A3A' : '#1C1C1F'};border-radius:10px;padding:12px;
-     box-shadow:${on ? 'inset 0 0 0 1.5px #4DA3FF' : 'none'};text-align:center;">
-    <div style="display:grid;grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr);gap:4px;height:62px;">${cells}</div>
-    <div style="font-size:12px;margin-top:8px;color:${on ? '#E8E8EA' : '#7E7E88'};font-weight:600">${r}×${c}</div></div>`;
+// ---- six live panes
+const panes = [
+  ['api', '<span class="g">✓</span> 28 passed\n<span class="m">  1.42s</span>'],
+  ['web', '<span class="g">VITE</span> ready\n<span class="b">→ localhost:5173</span>'],
+  ['docs', '<span class="y">a3f9c21</span> install\n<span class="y">5be07d4</span> links'],
+  ['server', '<span class="g">✓</span> db    Started\n<span class="g">✓</span> cache Started'],
+  ['tools', '<span class="g">Compiling</span> serde\n<span class="g">Finished</span> 8.4s'],
+  ['notes', 'ship it\n<span class="cur" style="background:#B48CFF;box-shadow:0 0 10px #B48CFF"></span>'],
+];
+document.getElementById('panes').innerHTML = panes.map(([n, body], i) => `
+  <div style="background:#0E1015;border-radius:11px;overflow:hidden;
+       box-shadow:0 0 0 ${i === 5 ? '1.5px #B48CFF' : '1px rgba(255,255,255,.09)'}, 0 24px 50px rgba(0,0,0,.55)${i === 5 ? ', 0 0 40px rgba(180,140,255,.35)' : ''};">
+    <div style="font-size:11px;color:#8A93A6;padding:8px 11px;border-bottom:1px solid rgba(255,255,255,.06);background:#121419">~/${n}</div>
+    <div class="term" style="font-size:11.5px;padding:10px 11px;line-height:1.65">${body}</div>
+  </div>`).join('');
+
+// ---- theme fan (real palettes from desktop/src/core/themes.js)
+const themes = [
+  ['Solarized', '#FDF6E3', '#657B83', ['#DC322F','#859900','#B58900','#268BD2','#D33682','#2AA198']],
+  ['Gruvbox', '#282828', '#EBDBB2', ['#FB4934','#B8BB26','#FABD2F','#83A598','#D3869B','#8EC07C']],
+  ['Rosé Pine', '#191724', '#E0DEF4', ['#EB6F92','#31748F','#F6C177','#9CCFD8','#C4A7E7','#EBBCBA']],
+  ['Tokyo Night', '#1A1B26', '#C0CAF5', ['#F7768E','#9ECE6A','#E0AF68','#7AA2F7','#BB9AF7','#7DCFFF']],
+  ['Catppuccin', '#1E1E2E', '#CDD6F4', ['#F38BA8','#A6E3A1','#F9E2AF','#89B4FA','#F5C2E7','#94E2D5']],
+];
+const rot = [-12, 12, -6, 6, 0];
+document.getElementById('fan').innerHTML = themes.map(([n, bg, fg, a], i) => {
+  const light = bg === '#FDF6E3';
+  return `<div style="position:absolute;left:150px;top:190px;width:300px;height:220px;border-radius:14px;background:${bg};color:${fg};
+       transform-origin:50% 560px;transform:rotate(${rot[i]}deg);overflow:hidden;
+       box-shadow:0 30px 70px rgba(0,0,0,.6), 0 0 0 1px ${light ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.1)'};">
+    <div style="display:flex;align-items:center;gap:7px;padding:11px 13px;border-bottom:1px solid ${light ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.06)'}">
+      <i style="width:10px;height:10px;border-radius:50%;background:#FF5F57"></i><i style="width:10px;height:10px;border-radius:50%;background:#FEBC2E"></i><i style="width:10px;height:10px;border-radius:50%;background:#28C840"></i>
+      <span style="margin-left:auto;font-size:12px;font-weight:600;opacity:.75">${n}</span></div>
+    <div style="font-family:'JetBrains Mono';font-size:12.5px;line-height:1.75;padding:12px 14px;white-space:pre"><span style="color:${a[1]}">➜</span> <span style="color:${a[3]}">~/web</span> <span style="color:${a[4]}">git:(</span><span style="color:${a[0]}">main</span><span style="color:${a[4]}">)</span> npm run dev
+<span style="color:${a[1]}">  VITE</span> ready in <span style="color:${a[2]}">214 ms</span>
+<span style="color:${a[5]}">  →</span> Local: <span style="color:${a[3]}">localhost:5173</span></div>
+    <div style="position:absolute;left:14px;bottom:14px;display:flex;gap:5px">${a.map(c => `<i style="width:16px;height:16px;border-radius:4px;background:${c};display:block"></i>`).join('')}</div>
+  </div>`;
 }).join('');
 
-// ---- theme rows (real palettes from desktop/src/core/themes.js)
-const themes = [
-  ['Catppuccin', '#1E1E2E', '#CDD6F4', '#CBA6F7', ['#F38BA8','#A6E3A1','#F9E2AF','#89B4FA','#F5C2E7','#94E2D5']],
-  ['Tokyo Night', '#1A1B26', '#C0CAF5', '#7AA2F7', ['#F7768E','#9ECE6A','#E0AF68','#7AA2F7','#BB9AF7','#7DCFFF']],
-  ['Gruvbox', '#282828', '#EBDBB2', '#83A598', ['#FB4934','#B8BB26','#FABD2F','#83A598','#D3869B','#8EC07C']],
-  ['Rosé Pine', '#191724', '#E0DEF4', '#C4A7E7', ['#EB6F92','#31748F','#F6C177','#9CCFD8','#C4A7E7','#EBBCBA']],
-  ['Solarized', '#FDF6E3', '#657B83', '#268BD2', ['#DC322F','#859900','#B58900','#268BD2','#D33682','#2AA198']],
-  ['Nord', '#2E3440', '#D8DEE9', '#88C0D0', ['#BF616A','#A3BE8C','#EBCB8B','#81A1C1','#B48EAD','#88C0D0']],
-  ['Sage', '#FAFCF9', '#26332A', '#3F9B6B', ['#C0504D','#3F9B6B','#B08A2E','#3B7DD8','#9A5BB5','#2E8B8B']],
-];
-const offs = [0, 34, 12, 46, 22, 58, 8];
-document.getElementById('themes').innerHTML = themes.map(([n, bg, fg, ac, an], i) => `
-  <div style="display:flex;align-items:center;gap:14px;background:${bg};color:${fg};border-radius:13px;padding:11px 18px;
-       margin-right:${offs[i]}px;box-shadow:0 10px 26px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.07);
-       font-family:'JetBrains Mono';font-size:14.5px;white-space:nowrap;">
-    <span style="font-family:Inter;font-weight:700;font-size:14px;color:${ac};width:96px">${n}</span>
-    <span><span style="color:${an[1]}">➜</span> <span style="color:${an[3]}">~/web</span> <span style="color:${an[4]}">git:(</span><span style="color:${an[0]}">main</span><span style="color:${an[4]}">)</span> npm run dev</span>
-    <span style="display:flex;gap:4px;margin-left:4px">${an.map(c => `<i style="width:10px;height:10px;border-radius:3px;background:${c};display:block"></i>`).join('')}</span>
-  </div>`).join('');
-
-// ---- shortcut list
-const sc = [['gpush', 'git push origin main'], ['dev', 'npm run dev -- --host'], ['gco', 'git checkout'], ['dcu', 'docker compose up -d']];
+// ---- other shortcuts
+const sc = [['dev', 'npm run dev'], ['gco', 'git checkout'], ['dcu', 'docker compose up -d']];
 document.getElementById('sc').innerHTML = sc.map(([a, b]) => `
-  <div style="display:flex;align-items:center;gap:12px;padding:9px 12px;margin-bottom:6px;border-radius:9px;background:#1C1C1F;font-family:'JetBrains Mono';font-size:13px;">
-    <span class="b" style="width:56px;font-weight:600">${a}</span><span style="color:#55555C">→</span><span>${b}</span></div>`).join('');
-
-// ---- pixel landscape: two layers of blocky ridges with lit / shadow faces
-function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function ridge(rand, n, base, amp) {
-  const waves = Array.from({ length: 5 }, (_, k) => ({ f: (k + 1) * (0.6 + rand()) / n * 3.2, p: rand() * 6.28, a: amp / (k + 1.3) }));
-  return Array.from({ length: n }, (_, x) => base - waves.reduce((s, w) => s + Math.sin(x * w.f * 6.28 / 3 + w.p) * w.a, 0));
-}
-document.querySelectorAll('.post').forEach(post => {
-  const cv = post.querySelector('canvas.land');
-  const P = 7, W = Math.ceil(1100 / P), H = Math.ceil(658 / P);
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
-  const rand = rng(+post.dataset.seed);
-  const layers = [
-    { base: H * 0.76, amp: 12, lit: '#C3CCD4', mid: '#A9B4C0', dark: '#8E9AA8', cap: '#DDE3E8' },
-    { base: H * 0.89, amp: 9, lit: '#F2E6CA', mid: '#DCCBA6', dark: '#B9A57F', cap: '#FBF4E2' },
-  ];
-  layers.forEach(L => {
-    const h = ridge(rand, W, L.base, L.amp).map(v => Math.round(v));
-    for (let x = 0; x < W; x++) {
-      const top = Math.max(0, h[x]);
-      const slope = (h[x + 1] ?? h[x]) - (h[x - 1] ?? h[x]);
-      for (let y = top; y < H; y++) {
-        const d = y - top;
-        let c = slope > 0 ? L.lit : slope < 0 ? L.dark : L.mid;
-        if (d === 0) c = L.cap;
-        else if (d > 3) c = ((x * 7 + y * 3) % 11 === 0) ? L.dark : L.mid;
-        g.fillStyle = c; g.fillRect(x, y, 1, 1);
-      }
-    }
-  });
-});
+  <span class="chip" style="font-family:'JetBrains Mono';font-size:13px"><span style="color:#4DA3FF;font-weight:600">${a}</span><span style="color:#5E6677">→</span>${b}</span>`).join('');
 </script>
 </body>
 </html>
