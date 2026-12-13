@@ -9,7 +9,7 @@ The quick terminal is a small terminal that pops up in the bottom-right corner o
 
 ## Turn it on
 
-Settings ▸ Terminal ▸ **Quick terminal**. It is off by default.
+Settings ▸ **Quick terminal**. It is off by default.
 
 ## The key
 

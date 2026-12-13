@@ -43,7 +43,7 @@ Drag workspaces in the sidebar to reorder them.
 
 ### Closing a tab that is busy
 
-If a command is still running in the tab, Better Terminal asks before closing it, because closing stops the command. The alert has a **Don't ask me again** checkbox. You can turn the question back on in Settings ▸ Terminal ▸ **Confirm before closing a busy tab**.
+If a command is still running in the tab, Better Terminal asks before closing it, because closing stops the command. The alert has a **Don't ask me again** checkbox. You can turn the question back on in Settings ▸ General ▸ **Confirm before closing a busy tab**.
 
 "Busy" means a command started and has not finished, which the [shell integration](shell-integration.html) reports. A tab sitting at an empty prompt closes without asking.
 

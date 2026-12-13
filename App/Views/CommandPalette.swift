@@ -84,7 +84,7 @@ struct CommandPalette: View {
             add("SSH: \(p.displayName)", p.host, "network") { model.openSSH(p) }
         }
         add("Show Walkthrough", "", "sparkles") { model.walkthroughOpen = true }
-        add("Support Better Terminal", "Sponsor or donate", "heart") { model.route = .settings }
+        add("Support Better Terminal", "Sponsor or donate", "heart") { model.settingsPane = .about; model.route = .settings }
         for (i, ws) in model.state.workspaces.enumerated() {
             add("Switch to \(ws.name)", "⌃⌘\(i + 1)", "rectangle.stack") { model.selectWorkspace(at: i) }
         }

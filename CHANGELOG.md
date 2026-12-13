@@ -13,6 +13,9 @@ Plugins on every platform, and SSH profiles and a settings file on the Mac. Rele
 - **Mac: settings file.** `~/.config/better-terminal/settings.json`, applied when you save it.
 - **Documentation: inline images on the Mac.** iTerm2 and Sixel images are drawn by the Mac app's terminal.
 
+### Changed
+- **Mac: Settings are split into pages**, with a list on the left, matching Windows and Linux. Quick terminal and notifications have their own pages, and the font settings moved to Appearance.
+
 ### Removed
 - **Windows and Linux: command blocks** (the margin bars, their menu, previous / next command and “Select last command output”). Copy Last Command Output stays.
 

@@ -24,7 +24,7 @@ When a command that ran **10 seconds or longer** finishes in a tab you are not l
 
 The first time, macOS asks for permission to send notifications. If you decline, you can allow them later in System Settings ▸ Notifications ▸ Better Terminal.
 
-Turn the feature off in Settings ▸ Terminal ▸ **Notify when long commands finish**.
+Turn the feature off in Settings ▸ Notifications.
 
 ## Limits
 

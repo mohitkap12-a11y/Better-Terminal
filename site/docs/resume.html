@@ -35,7 +35,7 @@
 <h2 id="when-it-is-saved">When it is saved<a class="anchor" href="#when-it-is-saved" aria-label="Link to this section">#</a></h2>
 <ul><li>Continuously: state changes are written a moment after they happen.</li><li>Terminal text: every 30 seconds and when you quit. A crash or force-quit therefore loses at most the last 30 seconds of text.</li><li>When a shell exits and a new one starts, the text is kept.</li></ul>
 <h2 id="privacy">Privacy<a class="anchor" href="#privacy" aria-label="Link to this section">#</a></h2>
-<p>Restored text is whatever was printed on screen, so it can contain secrets (a token you echoed, a <code>.env</code> you printed). It is stored on your Mac in <code>~/Library/Application Support/BetterTerminal/snapshots/</code>. Two settings control it, in Settings ▸ Terminal:</p>
+<p>Restored text is whatever was printed on screen, so it can contain secrets (a token you echoed, a <code>.env</code> you printed). It is stored on your Mac in <code>~/Library/Application Support/BetterTerminal/snapshots/</code>. It is controlled by <strong>Resume on relaunch</strong> in Settings ▸ General and <strong>Saved terminal text ▸ Clear</strong> in Settings ▸ Data:</p>
 <ul><li><strong>Resume on relaunch</strong>: turn it off to stop saving terminal text. Turning it off also deletes the saved text.</li><li><strong>Saved terminal text ▸ Clear</strong>: deletes the saved text now. Text that was on screen at that moment is not saved again; only newer output is.</li></ul>
 <p>History (commands only) is separate and is kept either way.</p>
 <h2 id="reset-everything">Reset everything<a class="anchor" href="#reset-everything" aria-label="Link to this section">#</a></h2>

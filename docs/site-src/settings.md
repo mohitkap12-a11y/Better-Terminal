@@ -7,27 +7,39 @@ order: 2
 
 Open Settings with ⌘, or the gear at the bottom of the sidebar. It opens inside the main window.
 
+The list on the left has one page per topic, the same on Mac, Windows and Linux. Windows and Linux also have a **Terminal** page (shell and inline images).
+
+## General
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Resume on relaunch | On | Save and restore the text on screen. See [Resume](resume.html). |
+| Confirm before closing a busy tab | On | Ask when a command is still running. |
+| Right-click copies selected text | Off | Copy immediately instead of showing the menu. |
+| Walkthrough | | Replay the quick tour. |
+
 ## Appearance
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Mode | System | System, Light or Dark. Dimmed while an imported theme is selected. |
+| Font | System Mono | Any installed monospaced font. |
+| Font size | 13 pt | 9 to 32. Also ⌘+ and ⌘−. |
 | Colour theme | Default | Pick a built-in or imported theme. Right-click an imported one to remove it. |
 | Import a theme | | Add `.itermcolors`, Ghostty or kitty theme files. See [Themes](themes.html#import). |
 
-## Terminal
+## Quick terminal
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Font size | 13 pt | 9 to 32. Also ⌘+ and ⌘−. |
-| Font | System Mono | Any installed monospaced font. |
-| Notify when long commands finish | On | Notification for commands of 10 s or more in tabs you are not looking at. See [Notifications](notifications.html). |
 | Quick terminal | Off | Global key that pops up a small terminal in the bottom-right corner. See [Quick terminal](quick-terminal.html). |
 | Quick terminal key | ⌃` | Shown when the quick terminal is on. |
-| Right-click copies selected text | Off | Copy immediately instead of showing the menu. |
-| Resume on relaunch | On | Save and restore the text on screen. See [Resume](resume.html). |
-| Confirm before closing a busy tab | On | Ask when a command is still running. |
-| Saved terminal text ▸ Clear | | Delete the saved text now. |
+
+## Notifications
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Notify when long commands finish | On | Notification for commands of 10 s or more in tabs you are not looking at. See [Notifications](notifications.html). |
 
 ## Workspace templates
 
@@ -68,7 +80,7 @@ Edit it in any editor and the app applies the change when you save; changes made
 
 ## Data
 
-Where your data is stored, with buttons to reveal it. See [Your data and privacy](data-privacy.html).
+Where your data is stored, with buttons to reveal it, and **Saved terminal text ▸ Clear** to delete the text saved for resuming. See [Your data and privacy](data-privacy.html).
 
 **Export…** saves your data to a zip file, to back it up or move it to another Mac. (This section describes the Mac app; [Windows and Linux](windows-linux.html#differences) use their own file, and the two do not read each other's.) Tick what to include:
 
@@ -91,17 +103,13 @@ Command history and saved terminal text are never exported. Templates can hold s
 
 Ticking Settings overwrites your current settings in both modes. Folders that don't exist on this Mac open in your home folder instead. Imported tabs never run a startup command when they open.
 
-## Support
-
-Links to sponsor the project, star it, or report an issue. Nothing in the app depends on it.
-
 ## Shortcuts
 
 A reference list of every shortcut.
 
 ## About
 
-Version, a button to replay the **walkthrough**, **Open Logs Folder** for [troubleshooting](troubleshooting.html), and project links.
+Project links and **Open Logs Folder** for [troubleshooting](troubleshooting.html). The support links are on this page too.
 
 ## Settings that are not in Settings
 

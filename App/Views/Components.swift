@@ -30,27 +30,22 @@ struct SectionCard<Content: View>: View {
     }
 }
 
-/// One section: title and a line about it on the left, its rows on the right.
+/// One settings page or group on it: a heading and a line about it, with its rows in a card below.
 struct SettingsSection<Content: View>: View {
     @Environment(\.theme) private var theme
     let title: String
     let subtitle: String
-    var first = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        HStack(alignment: .top, spacing: 28) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13.5, weight: .semibold))
-                Text(subtitle).font(.system(size: 11.5)).foregroundStyle(theme.muted)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 22, weight: .semibold))
+                Text(subtitle).font(.system(size: 13)).foregroundStyle(theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: 190, alignment: .leading)
-            VStack(alignment: .leading, spacing: 0) { content() }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            SectionCard { VStack(alignment: .leading, spacing: 0) { content() }.padding(.vertical, 8) }
         }
-        .padding(.vertical, 20)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(theme.hairline).frame(height: 1) } }
     }
 }
 
