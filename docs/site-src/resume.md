@@ -29,7 +29,7 @@ Running programs cannot be revived. A server, an editor or an SSH session that w
 
 ## Privacy
 
-Restored text is whatever was printed on screen, so it can contain secrets (a token you echoed, a `.env` you printed). It is stored on your Mac in `~/Library/Application Support/BetterTerminal/snapshots/`. Two settings control it, in Settings ▸ Terminal:
+Restored text is whatever was printed on screen, so it can contain secrets (a token you echoed, a `.env` you printed). It is stored on your Mac in `~/Library/Application Support/BetterTerminal/snapshots/`. It is controlled by **Resume on relaunch** in Settings ▸ General and **Saved terminal text ▸ Clear** in Settings ▸ Data:
 
 - **Resume on relaunch**: turn it off to stop saving terminal text. Turning it off also deletes the saved text.
 - **Saved terminal text ▸ Clear**: deletes the saved text now. Text that was on screen at that moment is not saved again; only newer output is.

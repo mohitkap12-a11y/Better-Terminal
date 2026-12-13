@@ -32,7 +32,7 @@ Right-click inside a terminal:
 | Copy Last Command Output | See below. |
 | Clear Screen | Sends ⌃L to the shell. |
 
-If you prefer the older behaviour, turn on Settings ▸ Terminal ▸ **Right-click copies selected text**: with text selected, right-click copies it immediately instead of showing the menu.
+If you prefer the older behaviour, turn on Settings ▸ General ▸ **Right-click copies selected text**: with text selected, right-click copies it immediately instead of showing the menu.
 
 ## Links {#links}
 
@@ -64,4 +64,4 @@ Click and drag to select, double-click to select a word. Standard ⌘C and ⌘V 
 
 ## Text size
 
-⌘+ and ⌘− change the text size in every pane (9 to 32 pt). Settings ▸ Terminal ▸ Font size has the same control.
+⌘+ and ⌘− change the text size in every pane (9 to 32 pt). Settings ▸ Appearance ▸ Font size has the same control.

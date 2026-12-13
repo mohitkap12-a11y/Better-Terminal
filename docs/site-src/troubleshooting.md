@@ -11,7 +11,7 @@ Settings ▸ About ▸ **Open Logs Folder** opens `~/Library/Logs/BetterTerminal
 
 ## The quick terminal key does nothing
 
-1. Make sure Settings ▸ Terminal ▸ Quick terminal is on.
+1. Make sure Settings ▸ Quick terminal is on.
 2. Read the status line under **Quick terminal key**. If it says the key could not be registered, choose another key.
 3. Click **Show now**. If the terminal appears, the app is fine and the key is probably taken by another app or a system shortcut.
 4. Check `app.log` for "quick terminal hotkey" lines.
@@ -26,7 +26,7 @@ It is typed after the first prompt appears. If your shell never reaches a prompt
 
 ## Notifications do not appear
 
-Allow Better Terminal in System Settings ▸ Notifications. Notifications only appear for commands of 10 seconds or more that finish in a tab you are not looking at, and the switch in Settings ▸ Terminal must be on.
+Allow Better Terminal in System Settings ▸ Notifications. Notifications only appear for commands of 10 seconds or more that finish in a tab you are not looking at, and the switch in Settings ▸ Notifications must be on.
 
 ## The window is dark but my Mac is light (or the other way round)
 
@@ -38,7 +38,7 @@ The Xcode project is generated. Run `xcodegen generate` after pulling changes th
 
 ## Restored text shows something I do not want to keep
 
-Settings ▸ Terminal ▸ **Saved terminal text ▸ Clear**, and turn **Resume on relaunch** off if you work with secrets.
+Settings ▸ Data ▸ **Saved terminal text ▸ Clear**, and turn off Settings ▸ General ▸ **Resume on relaunch** if you work with secrets.
 
 ## Report a bug
 

@@ -43,6 +43,6 @@ An imported theme is a single look: it is either dark or light, decided by the b
 
 ## Fonts
 
-Settings ▸ Terminal ▸ **Font** lists every monospaced font installed on your Mac. **System Mono** is the default. **Font size** is 9 to 32 pt and also follows ⌘+ and ⌘−.
+Settings ▸ Appearance ▸ **Font** lists every monospaced font installed on your Mac. **System Mono** is the default. **Font size** is 9 to 32 pt and also follows ⌘+ and ⌘−.
 
 Ligatures are not supported by the terminal engine (SwiftTerm), so fonts with programming ligatures are shown without them.

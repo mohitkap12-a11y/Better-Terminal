@@ -2,32 +2,85 @@ import SwiftUI
 import UniformTypeIdentifiers
 import BetterTerminalCore
 
-/// Settings, inside the main window (same layout as MacPeek Remote): sections in one card.
+/// The settings pages, in the same order as on Windows and Linux.
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case general = "General", appearance = "Appearance", ssh = "SSH", plugins = "Plugins"
+    case quick = "Quick terminal", notifications = "Notifications", templates = "Templates"
+    case commands = "Saved commands", aliases = "Command shortcuts", data = "Data"
+    case updates = "Updates", shortcuts = "Shortcuts", about = "About"
+    var id: String { rawValue }
+}
+
+/// Settings, inside the main window: a list of pages on the left, the chosen one on the right.
 struct SettingsPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                PageHeader(title: "Settings", subtitle: "How Better Terminal looks, updates and what it keeps")
-                SectionCard {
-                    AppearanceSection()
-                    TerminalSection()
-                    TemplatesSection()
-                    SavedCommandsSection()
-                    ShortcutsEditorSection()
-                    SSHSection()
-                    PluginsSection()
-                    UpdatesSection()
-                    DataSection()
-                    SupportSection()
-                    ShortcutsSection()
-                    AboutSection()
+        HStack(spacing: 0) {
+            nav
+            Rectangle().fill(theme.hairline).frame(width: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) { page }
+                    .frame(maxWidth: 820, alignment: .leading)
+                    .padding(.horizontal, 28)
+                    .padding(.top, 48)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(model.settingsPane)   // each page starts at the top
+        }
+    }
+
+    private var nav: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(SettingsPane.allCases) { pane in
+                        let selected = model.settingsPane == pane
+                        Button { model.settingsPane = pane } label: {
+                            Text(pane.rawValue)
+                                .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(selected ? theme.selection : .clear,
+                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
                 }
             }
-            .frame(maxWidth: 980, alignment: .leading)
-            .padding(.horizontal, 32)
-            .padding(.top, 48)
-            .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { model.route = .terminal } label: {
+                Label("Back to terminals", systemImage: "arrow.left")
+                    .font(.system(size: 12.5)).foregroundStyle(theme.muted)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10).padding(.top, 44).padding(.bottom, 12)
+        .frame(width: 176)
+    }
+
+    @ViewBuilder private var page: some View {
+        switch model.settingsPane {
+        case .general: GeneralSection()
+        case .appearance: AppearanceSection()
+        case .ssh: SSHSection()
+        case .plugins: PluginsSection()
+        case .quick: QuickTerminalSection()
+        case .notifications: NotificationsSection()
+        case .templates: TemplatesSection()
+        case .commands: SavedCommandsSection()
+        case .aliases: ShortcutsEditorSection()
+        case .data: DataSection()
+        case .updates: UpdatesSection()
+        case .shortcuts: ShortcutsSection()
+        case .about:
+            AboutSection()
+            SupportSection()
         }
     }
 }
@@ -46,7 +99,7 @@ private struct AppearanceSection: View {
 
     var body: some View {
         @Bindable var model = model
-        SettingsSection(title: "Appearance", subtitle: "Light, dark or follow the Mac, and a colour theme", first: true) {
+        SettingsSection(title: "Appearance", subtitle: "Colours, light and dark, and the terminal font") {
             SettingsRow(title: "Mode",
                         subtitle: model.activeCustomTheme.map { "\($0.name) is a \($0.isDark ? "dark" : "light") theme, so the window stays \($0.isDark ? "dark" : "light"). Pick a built-in theme to use System, Light or Dark." }
                             ?? "System follows the macOS appearance",
@@ -54,6 +107,18 @@ private struct AppearanceSection: View {
                 ChoiceChips(values: ThemeMode.allCases, selection: $model.state.themeMode) { $0.rawValue.capitalized }
                     .disabled(model.activeCustomTheme != nil)
                     .opacity(model.activeCustomTheme != nil ? 0.45 : 1)
+            }
+            SettingsRow(title: "Font",
+                        subtitle: "Any monospaced font installed on this Mac. Ligatures are not supported by the terminal engine yet.") {
+                Picker("", selection: $model.state.terminalFontFamily) {
+                    Text("System Mono").tag("")
+                    ForEach(monospacedFamilies, id: \.self) { Text($0).tag($0) }
+                }
+                .labelsHidden().frame(width: 200)
+            }
+            SettingsRow(title: "Font size", subtitle: "⌘+ and ⌘− change it too") {
+                Stepper("\(Int(model.state.terminalFontSize)) pt", value: $model.state.terminalFontSize, in: 9...32, step: 1)
+                    .monospacedDigit()
             }
             SettingsRow(title: "Colour theme", subtitle: "Soft palettes for the window and the terminal") { EmptyView() }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
@@ -120,33 +185,43 @@ private let monospacedFamilies: [String] = {
     }.sorted()
 }()
 
-private struct TerminalSection: View {
+private struct GeneralSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
-        SettingsSection(title: "Terminal", subtitle: "Text size in every pane") {
-            SettingsRow(title: "Font size", subtitle: "⌘+ and ⌘− change it too", showsDivider: false) {
-                Stepper("\(Int(model.state.terminalFontSize)) pt", value: $model.state.terminalFontSize, in: 9...32, step: 1)
-                    .monospacedDigit()
+        SettingsSection(title: "General", subtitle: "How Better Terminal starts and closes") {
+            SettingsRow(title: "Resume on relaunch",
+                        subtitle: "Reopen your workspaces and tabs with their text and history. Running programs can't be revived; a fresh shell starts below. The text is stored on this Mac and may contain anything you printed, so turn this off if you handle secrets.",
+                        showsDivider: false) {
+                Toggle("", isOn: $model.state.restoreTerminalText).labelsHidden().toggleStyle(.switch)
+                    .onChange(of: model.state.restoreTerminalText) { _, on in
+                        if !on { model.clearSavedTerminalText() }
+                    }
             }
-            SettingsRow(title: "Font",
-                        subtitle: "Any monospaced font installed on this Mac. Ligatures are not supported by the terminal engine yet.") {
-                Picker("", selection: $model.state.terminalFontFamily) {
-                    Text("System Mono").tag("")
-                    ForEach(monospacedFamilies, id: \.self) { Text($0).tag($0) }
-                }
-                .labelsHidden().frame(width: 200)
+            SettingsRow(title: "Confirm before closing a busy tab",
+                        subtitle: "Ask first when a command is still running in the tab you close.") {
+                Toggle("", isOn: $model.state.confirmCloseRunning).labelsHidden().toggleStyle(.switch)
             }
-            SettingsRow(title: "Notify when long commands finish",
-                        subtitle: "A notification when a command that ran 10 seconds or more finishes in a tab you are not looking at.") {
-                Toggle("", isOn: Binding(get: { model.state.notifyLongCommands }, set: { model.setNotifyLongCommands($0) }))
-                    .labelsHidden().toggleStyle(.switch)
+            SettingsRow(title: "Right-click copies selected text",
+                        subtitle: "Off: right-click always shows the menu (copy, paste, find, split…). On: with text selected it copies immediately.") {
+                Toggle("", isOn: $model.state.rightClickCopies).labelsHidden().toggleStyle(.switch)
             }
-            SettingsRow(title: "Quick terminal",
-                        subtitle: "A key you press anywhere to pop up a small terminal in the bottom-right corner. It opens in the folder of the Finder window or tab you came from. Esc or the key hides it.") {
+            SettingsRow(title: "Walkthrough", subtitle: "Replay the quick tour") {
+                PillButton(title: "Show Walkthrough") { model.route = .terminal; model.walkthroughOpen = true }
+            }
+        }
+    }
+}
+
+private struct QuickTerminalSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        SettingsSection(title: "Quick terminal", subtitle: "A small terminal in the bottom-right corner, from any app. It opens in the folder of the Finder window or tab you came from") {
+            SettingsRow(title: "Quick terminal", subtitle: "Esc or the key hides it.", showsDivider: false) {
                 Toggle("", isOn: Binding(get: { model.state.quickTerminalEnabled }, set: { model.setQuickTerminal($0) }))
-                    .labelsHidden().toggleStyle(.switch)
+                    .labelsHidden().toggleStyle(.switch).accessibilityLabel("Quick terminal")
             }
             if model.state.quickTerminalEnabled {
                 SettingsRow(title: "Quick terminal key",
@@ -160,23 +235,19 @@ private struct TerminalSection: View {
                     }
                 }
             }
-            SettingsRow(title: "Right-click copies selected text",
-                        subtitle: "Off: right-click always shows the menu (copy, paste, find, split…). On: with text selected it copies immediately.") {
-                Toggle("", isOn: $model.state.rightClickCopies).labelsHidden().toggleStyle(.switch)
-            }
-            SettingsRow(title: "Resume on relaunch",
-                        subtitle: "Reopen your workspaces and tabs with their text and history. Running programs can't be revived; a fresh shell starts below. The text is stored on this Mac and may contain anything you printed, so turn this off if you handle secrets.") {
-                Toggle("", isOn: $model.state.restoreTerminalText).labelsHidden().toggleStyle(.switch)
-                    .onChange(of: model.state.restoreTerminalText) { _, on in
-                        if !on { model.clearSavedTerminalText() }
-                    }
-            }
-            SettingsRow(title: "Confirm before closing a busy tab",
-                        subtitle: "Ask first when a command is still running in the tab you close.") {
-                Toggle("", isOn: $model.state.confirmCloseRunning).labelsHidden().toggleStyle(.switch)
-            }
-            SettingsRow(title: "Saved terminal text", subtitle: "Delete the text saved for resuming. History is kept.") {
-                PillButton(title: "Clear") { model.clearSavedTerminalText() }
+        }
+    }
+}
+
+private struct NotificationsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        SettingsSection(title: "Notifications", subtitle: "Know when a long command finishes in a tab you are not looking at") {
+            SettingsRow(title: "Notify when long commands finish",
+                        subtitle: "A notification when a command ran 10 seconds or more.", showsDivider: false) {
+                Toggle("", isOn: Binding(get: { model.state.notifyLongCommands }, set: { model.setNotifyLongCommands($0) }))
+                    .labelsHidden().toggleStyle(.switch)
             }
         }
     }
@@ -195,7 +266,8 @@ private struct TemplatesSection: View {
                     .padding(.vertical, 10)
             }
             ForEach(model.state.templates) { t in
-                SettingsRow(title: t.name, subtitle: "\(t.layout.label) · \(t.tabs.count) tab\(t.tabs.count == 1 ? "" : "s")") {
+                SettingsRow(title: t.name, subtitle: "\(t.layout.label) · \(t.tabs.count) tab\(t.tabs.count == 1 ? "" : "s")",
+                            showsDivider: t.id != model.state.templates.first?.id) {
                     HStack(spacing: 8) {
                         PillButton(title: "Open") { model.newWorkspace(from: t) }
                         PillButton(title: "Edit") { editing = t }
@@ -203,7 +275,7 @@ private struct TemplatesSection: View {
                     }
                 }
             }
-            SettingsRow(title: "Save current workspace", subtitle: "Captures its layout and each tab's folder.", showsDivider: false) {
+            SettingsRow(title: "Save current workspace", subtitle: "Captures its layout and each tab's folder.", showsDivider: !model.state.templates.isEmpty) {
                 PillButton(title: "Save as Template") { model.saveTemplate() }
             }
         }
@@ -271,7 +343,7 @@ private struct SavedCommandsSection: View {
                     .padding(.vertical, 10)
             }
             ForEach(Array(saved.enumerated()), id: \.element.id) { i, c in
-                SettingsRow(title: c.title, subtitle: c.hasName ? c.command : "") {
+                SettingsRow(title: c.title, subtitle: c.hasName ? c.command : "", showsDivider: i > 0) {
                     HStack(spacing: 8) {
                         Button { model.state.moveSavedCommand(c.id, by: -1) } label: { Image(systemName: "chevron.up") }
                             .buttonStyle(.borderless).disabled(i == 0).accessibilityLabel("Move up")
@@ -308,7 +380,7 @@ private struct ShortcutsEditorSection: View {
                     .font(.system(size: 12.5)).foregroundStyle(theme.muted).padding(.vertical, 10)
             }
             ForEach(model.state.shortcuts) { x in
-                SettingsRow(title: x.name, subtitle: x.command) {
+                SettingsRow(title: x.name, subtitle: x.command, showsDivider: x.id != model.state.shortcuts.first?.id) {
                     PillButton(title: "Delete") { model.state.shortcuts.removeAll { $0.id == x.id } }
                 }
             }
@@ -342,7 +414,8 @@ private struct SSHSection: View {
             }
             ForEach(model.state.sshProfiles) { p in
                 SettingsRow(title: p.displayName,
-                            subtitle: p.command ?? "Needs a valid host; some options are not allowed") {
+                            subtitle: p.command ?? "Needs a valid host; some options are not allowed",
+                            showsDivider: p.id != model.state.sshProfiles.first?.id) {
                     HStack(spacing: 8) {
                         PillButton(title: "Connect", disabled: p.command == nil) { model.openSSH(p) }
                         PillButton(title: "Edit") { editing = p }
@@ -377,7 +450,8 @@ private struct PluginsSection: View {
     var body: some View {
         SettingsSection(title: "Plugins", subtitle: "Extra commands in ⌘K ▸ Plugins. A plugin runs scripts on your Mac, so each one is off until you turn it on") {
             ForEach(model.plugins) { p in
-                SettingsRow(title: p.name, subtitle: p.bundled ? p.description : "\(p.description) Added by you.") {
+                SettingsRow(title: p.name, subtitle: p.bundled ? p.description : "\(p.description) Added by you.",
+                            showsDivider: p.id != model.plugins.first?.id) {
                     Toggle("", isOn: Binding(get: { model.state.enabledPlugins.contains(p.id) },
                                              set: { model.setPlugin(p.id, enabled: $0) }))
                         .labelsHidden().toggleStyle(.switch).accessibilityLabel(p.name)
@@ -564,6 +638,9 @@ private struct DataSection: View {
             }
             SettingsRow(title: "Import", subtitle: "Restore from an export. You choose what to bring in and whether it replaces or adds to what you have.") {
                 PillButton(title: "Import…") { chooseImport() }
+            }
+            SettingsRow(title: "Saved terminal text", subtitle: "Delete the text saved for resuming. History is kept.") {
+                PillButton(title: "Clear") { model.clearSavedTerminalText() }
             }
         }
         .sheet(isPresented: $exporting) {
@@ -810,9 +887,6 @@ private struct AboutSection: View {
             .padding(.vertical, 6)
             SettingsRow(title: "Diagnostics", subtitle: "A small log file (never your commands or terminal text) that helps when reporting a bug.") {
                 PillButton(title: "Open Logs Folder") { Diagnostics.revealLogs() }
-            }
-            SettingsRow(title: "Walkthrough", subtitle: "Replay the quick tour") {
-                PillButton(title: "Show Walkthrough") { model.route = .terminal; model.walkthroughOpen = true }
             }
         }
     }

@@ -31,6 +31,8 @@ final class AppModel {
 
     // UI triggers (keyboard shortcuts)
     var route: AppRoute = .terminal
+    /// The settings page last looked at.
+    var settingsPane: SettingsPane = .general
     var paletteOpen = false
     var shortcutsOpen = false
     /// Bumped by View ▸ Toggle Sidebar (⌃⌘S); the window reacts by collapsing or expanding the sidebar.
