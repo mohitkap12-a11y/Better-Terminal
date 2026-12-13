@@ -1321,12 +1321,13 @@ async function renderSettings() {
   } else if (S_ === 'updates') {
     const u = updateInfo;
     const text = { idle: 'Not checked yet.', checking: 'Checking…', current: 'You have the latest version.', downloading: `Downloading ${u.version || ''}${u.percent != null ? ` (${u.percent}%)` : ''}…`,
-      ready: `Version ${u.version} is ready. ${u.needsPassword ? 'Restart and update asks for your password.' : 'It installs when you restart.'}`, available: `Version ${u.version} is available. Download it and install it with your package manager.`, error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
+      ready: `Version ${u.version} is ready. ${u.needsPassword ? 'Restart and update asks for your password.' : 'It installs when you restart.'}`, available: `Version ${u.version} is available. Download it and install it with your package manager.`, installing: 'Installing… the app will reopen.', error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
     body.append(h('h2', null, 'Updates'), h('p', { class: 'lead' }, 'Better Terminal checks GitHub for new versions, downloads them and installs them when you restart. .deb and .rpm installs ask for your password.'),
       h('div', { class: 'card' },
         row(`Version ${INFO.version}`, text, h('span', { style: 'display:flex;gap:8px' },
           u.status === 'ready' ? h('button', { class: 'btn small primary', onclick: () => window.bt.installUpdate() }, 'Restart and update')
             : u.status === 'available' ? h('button', { class: 'btn small primary', onclick: () => window.bt.openExternal(u.url || 'https://github.com/mohitkap12-a11y/Better-Terminal/releases/latest') }, 'Download')
+            : u.status === 'installing' ? null
             : h('button', { class: 'btn small', onclick: () => window.bt.checkUpdates() }, 'Check now'),
           h('button', { class: 'btn small', onclick: () => window.bt.openExternal('https://github.com/mohitkap12-a11y/Better-Terminal/releases') }, 'Releases'))),
         row('Channel', 'Beta gets preview builds first.', select([['stable', 'Stable'], ['beta', 'Beta']], S.updateChannel, v => { set('updateChannel', v); window.bt.checkUpdates(); }))));
@@ -1392,7 +1393,16 @@ window.bt.onSettingsFile(m => {
   toast('Settings reloaded from settings.json');
 });
 window.bt.onSystemTheme(d => { systemDark = d; applyTheme(); if (route === 'settings') renderSettings(); });
-window.bt.onUpdate(u => { updateInfo = u; if (route === 'settings' && settingsSection === 'updates') renderSettings(); if (u.status === 'ready') toast(`Update ${u.version} ready: it installs when you restart`); if (u.status === 'available') toast(`Version ${u.version} is available (Settings ▸ Updates)`); });
+/** Covers the window while an update installs; removed again if the install fails. */
+function installNotice(u) {
+  const shown = $('#installing');
+  if (u.status !== 'installing') { if (shown) shown.remove(); return; }
+  if (shown) return;
+  $('#overlay-root').append(h('div', { id: 'installing', class: 'scrim', style: 'align-items:center;padding-top:0' },
+    h('div', { class: 'sheet dialog' }, h('h3', null, `Installing ${u.version || 'the update'}…`),
+      h('p', null, `${u.needsPassword ? 'Enter your password when asked. ' : ''}This window closes while it installs, and Better Terminal reopens by itself. It can take a minute.`))));
+}
+window.bt.onUpdate(u => { updateInfo = u; installNotice(u); if (route === 'settings' && settingsSection === 'updates') renderSettings(); if (u.status === 'ready') toast(`Update ${u.version} ready: it installs when you restart`); if (u.status === 'available') toast(`Version ${u.version} is available (Settings ▸ Updates)`); });
 window.bt.onBeforeClose(async bounds => {
   if (!QUICK) {
     const running = [...terms.values()].filter(p => p.running);
