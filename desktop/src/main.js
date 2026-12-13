@@ -476,14 +476,33 @@ function setupUpdater() {
     updater.on('update-not-available', () => sendUpdate({ status: 'current', checkedAt: Date.now() }));
     updater.on('download-progress', p => sendUpdate({ status: 'downloading', version: updateState.version, percent: Math.round(p.percent) }));
     updater.on('update-downloaded', i => sendUpdate({ status: 'ready', version: i.version }));
-    updater.on('error', err => { closingForReal = false; sendUpdate({ status: 'error', message: String(err && err.message || err).split('\n')[0] }); });
+    updater.on('error', err => { closingForReal = false; showAfterFailedInstall(); sendUpdate({ status: 'error', message: String(err && err.message || err).split('\n')[0] }); });
     setTimeout(() => updater.checkForUpdates().catch(() => {}), 8000);
     setInterval(() => updater.checkForUpdates().catch(() => {}), 6 * 3600 * 1000);
   } catch (e) { updateState = { status: 'error', message: e.message }; }
 }
 ipcMain.handle('update:state', () => updateState);
 ipcMain.on('update:check', () => { if (manualUpdateCheck) manualUpdateCheck(); else if (updater) updater.checkForUpdates().catch(() => {}); });
-ipcMain.on('update:install', () => { if (updater) { closingForReal = true; updater.quitAndInstall(true, true); } }); // silent (no installer window), then reopen
+// The install runs silently, so say what is happening before the app goes away. Starting the installer can block this
+// process for a while (the virus scanner reads it first), so hide the windows rather than leave them frozen.
+let installing = false;
+function showAfterFailedInstall() {
+  if (!installing) return;
+  installing = false;
+  if (mainWin) mainWin.show();
+}
+ipcMain.on('update:install', () => {
+  if (!updater || installing || updateState.status !== 'ready') return;
+  installing = true;
+  const version = updateState.version;
+  sendUpdate({ status: 'installing', version });
+  if (Notification.isSupported()) new Notification({ title: 'Installing Better Terminal ' + (version || 'update'), body: 'This can take a minute. The app reopens by itself.' }).show();
+  setTimeout(() => {
+    for (const w of BrowserWindow.getAllWindows()) w.hide();
+    closingForReal = true;
+    updater.quitAndInstall(true, true); // no installer window, then reopen
+  }, 1500);
+});
 
 // ---------------------------------------------------------------- lifecycle
 const single = SMOKE_FILE || PROFILE_DIR ? true : app.requestSingleInstanceLock();

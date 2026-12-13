@@ -4,6 +4,10 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
+### Changed
+- **Windows and Linux: Restart and update says what it is doing**, instead of the window appearing to freeze.
+- **Windows and Linux: smaller download and install.** Debugging symbols and terminal libraries for other processors are no longer shipped.
+
 ## [0.7.0] - 2026-12-14
 Plugins on every platform, and SSH profiles and a settings file on the Mac. Release notes shown in the update window: [docs/release-notes/v0.7.0.md](docs/release-notes/v0.7.0.md).
 
