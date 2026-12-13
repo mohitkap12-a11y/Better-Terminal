@@ -444,11 +444,13 @@ ipcMain.handle('quick:keyStatus', () => ({ registered: quickKey }));
 
 // ---------------------------------------------------------------- updates (electron-updater, GitHub releases)
 let updater = null, manualUpdateCheck = null, updateState = { status: 'idle' };
-function sendUpdate(s) { updateState = s; if (mainWin) mainWin.webContents.send('update:state', s); }
+// .deb and .rpm are installed by the package manager, which asks for the user's password.
+const PACKAGED_LINUX = process.platform === 'linux' && !process.env.APPIMAGE;
+function sendUpdate(s) { updateState = Object.assign({ needsPassword: PACKAGED_LINUX }, s); if (mainWin) mainWin.webContents.send('update:state', updateState); }
 function setupUpdater() {
   if (!app.isPackaged || SMOKE_FILE) { updateState = { status: 'disabled', message: 'Updates are off in development builds.' }; return; }
-  // .deb and .rpm installs cannot replace themselves: look for a newer release and point to the download.
-  if (process.platform === 'linux' && !process.env.APPIMAGE) {
+  // A Linux install that is neither an AppImage nor marked as deb/rpm cannot replace itself: point to the download.
+  if (PACKAGED_LINUX && !fs.existsSync(path.join(process.resourcesPath, 'package-type'))) {
     manualUpdateCheck = async () => {
       sendUpdate({ status: 'checking' });
       try {
@@ -463,23 +465,25 @@ function setupUpdater() {
     return;
   }
   try {
-    updater = require('electron-updater').autoUpdater;
+    const eu = require('electron-updater');
+    // Named explicitly for AppImage, so a stray package-type file can never send it to the package manager.
+    updater = process.env.APPIMAGE ? new eu.AppImageUpdater() : eu.autoUpdater;
     updater.autoDownload = true;
-    updater.autoInstallOnAppQuit = true;
+    updater.autoInstallOnAppQuit = !PACKAGED_LINUX; // never a password prompt just because the app was closed
     updater.allowPrerelease = !!(lastState && lastState.updateChannel === 'beta');
     updater.on('checking-for-update', () => sendUpdate({ status: 'checking' }));
     updater.on('update-available', i => sendUpdate({ status: 'downloading', version: i.version }));
     updater.on('update-not-available', () => sendUpdate({ status: 'current', checkedAt: Date.now() }));
     updater.on('download-progress', p => sendUpdate({ status: 'downloading', version: updateState.version, percent: Math.round(p.percent) }));
     updater.on('update-downloaded', i => sendUpdate({ status: 'ready', version: i.version }));
-    updater.on('error', err => sendUpdate({ status: 'error', message: String(err && err.message || err).split('\n')[0] }));
+    updater.on('error', err => { closingForReal = false; sendUpdate({ status: 'error', message: String(err && err.message || err).split('\n')[0] }); });
     setTimeout(() => updater.checkForUpdates().catch(() => {}), 8000);
     setInterval(() => updater.checkForUpdates().catch(() => {}), 6 * 3600 * 1000);
   } catch (e) { updateState = { status: 'error', message: e.message }; }
 }
 ipcMain.handle('update:state', () => updateState);
 ipcMain.on('update:check', () => { if (manualUpdateCheck) manualUpdateCheck(); else if (updater) updater.checkForUpdates().catch(() => {}); });
-ipcMain.on('update:install', () => { if (updater) { closingForReal = true; updater.quitAndInstall(); } });
+ipcMain.on('update:install', () => { if (updater) { closingForReal = true; updater.quitAndInstall(true, true); } }); // silent (no installer window), then reopen
 
 // ---------------------------------------------------------------- lifecycle
 const single = SMOKE_FILE || PROFILE_DIR ? true : app.requestSingleInstanceLock();
