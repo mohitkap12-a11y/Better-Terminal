@@ -69,7 +69,7 @@ npm run dist       # build an installer for this system into desktop/dist
 
 ## Updates {#updates}
 
-On Windows and Linux the app checks GitHub for new versions in the background, downloads them and installs them when you quit. Settings ▸ Updates shows the status, has **Check now** and **Restart and update**, and the Stable / Beta channel. The AppImage and the Windows installer update themselves; for the .deb and .rpm, the app may send you to the download instead.
+On Windows and Linux the app checks GitHub for new versions and downloads them in the background. **Settings ▸ Updates** shows the status and has **Check now**, **Restart and update** and the Stable / Beta channel. Restart and update installs without an installer window and reopens the app. On Windows and with the AppImage, a downloaded update also installs when you quit. The .deb and .rpm installs use your package manager, so they ask for your password and only update when you press **Restart and update**.
 
 On macOS, Better Terminal uses [Sparkle](https://sparkle-project.org). It checks for updates in the background; you can also choose **Better Terminal ▸ Check for Updates…** at any time.
 

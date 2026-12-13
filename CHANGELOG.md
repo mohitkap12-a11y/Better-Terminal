@@ -15,6 +15,8 @@ Plugins on every platform, and SSH profiles and a settings file on the Mac. Rele
 
 ### Changed
 - **Mac: Settings are split into pages**, with a list on the left, matching Windows and Linux. Quick terminal and notifications have their own pages, and the font settings moved to Appearance.
+- **Windows: updates install without the installer window**, and the app reopens. (The update that brings this change still shows it once.)
+- **Linux .deb and .rpm: updates install from the app** with Settings ▸ Updates ▸ Restart and update, after a password prompt, instead of a manual download.
 
 ### Removed
 - **Windows and Linux: command blocks** (the margin bars, their menu, previous / next command and “Select last command output”). Copy Last Command Output stays.

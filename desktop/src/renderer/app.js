@@ -1321,8 +1321,8 @@ async function renderSettings() {
   } else if (S_ === 'updates') {
     const u = updateInfo;
     const text = { idle: 'Not checked yet.', checking: 'Checking…', current: 'You have the latest version.', downloading: `Downloading ${u.version || ''}${u.percent != null ? ` (${u.percent}%)` : ''}…`,
-      ready: `Version ${u.version} is ready. It installs when you restart.`, available: `Version ${u.version} is available. Download it and install it with your package manager.`, error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
-    body.append(h('h2', null, 'Updates'), h('p', { class: 'lead' }, 'Better Terminal checks GitHub for new versions and installs them when you restart. (.deb and .rpm installs may need your package manager or a new download.)'),
+      ready: `Version ${u.version} is ready. ${u.needsPassword ? 'Restart and update asks for your password.' : 'It installs when you restart.'}`, available: `Version ${u.version} is available. Download it and install it with your package manager.`, error: `Could not update: ${u.message || ''}`, disabled: u.message || 'Updates are off.' }[u.status] || '';
+    body.append(h('h2', null, 'Updates'), h('p', { class: 'lead' }, 'Better Terminal checks GitHub for new versions, downloads them and installs them when you restart. .deb and .rpm installs ask for your password.'),
       h('div', { class: 'card' },
         row(`Version ${INFO.version}`, text, h('span', { style: 'display:flex;gap:8px' },
           u.status === 'ready' ? h('button', { class: 'btn small primary', onclick: () => window.bt.installUpdate() }, 'Restart and update')
