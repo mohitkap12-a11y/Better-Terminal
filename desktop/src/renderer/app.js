@@ -101,7 +101,6 @@ class Pane {
     this.spawned = false;
     this.opened = false;
     this.kind = 'other';
-    this.blocks = [];        // finished and running commands: { start, end, command, exit, deco }
     this.lastOutput = null;
     this.quick = !!opts.quick;
     this.term = new Terminal({
@@ -254,12 +253,10 @@ class Pane {
       this.tracker.started(ev.command);
       this.running = this.tracker.isRunning;
       this.cmdStartLine = this.lineNow();
-      this.beginBlock(ev.command);
       renderSoon();
     } else if (ev.type === 'finish') {
       const entry = this.tracker.finished(ev.exit);
       this.running = false;
-      this.finishBlock(ev.exit);
       if (entry) {
         this.failed = entry.exitCode != null && entry.exitCode !== 0;
         this.history.push(entry);
@@ -271,7 +268,6 @@ class Pane {
       }
       renderSoon();
     } else if (ev.type === 'cwd') {
-      this.closeBlock();
       const now = this.lineNow();
       if (this.pendingOutput && this.pendingOutput.start != null) {
         this.lastOutput = this.textBetween(this.pendingOutput.start + 1, now - 1);
@@ -284,78 +280,6 @@ class Pane {
       }
     }
   }
-  // ---- command blocks: a marker on each command's line, a coloured bar in the margin, jump and select helpers.
-  beginBlock(command) {
-    if (this.quick || this.term.buffer.active.type === 'alternate') return;
-    // The shell reports the command once Enter was pressed, so the cursor is already on the line below the command.
-    const buf = this.term.buffer.active, cur = buf.getLine(buf.baseY + buf.cursorY);
-    const below = cur && !cur.translateToString(true).trim() && buf.baseY + buf.cursorY > 0;
-    const start = this.term.registerMarker(below ? -1 : 0);
-    if (!start) return;
-    this.blocks.push({ start, end: null, command, exit: null, deco: null });
-    if (this.blocks.length > 300) { const b = this.blocks.shift(); this.disposeBlock(b); }
-  }
-  finishBlock(exit) {
-    const b = this.blocks[this.blocks.length - 1];
-    if (!b || b.exit !== null || b.end) return;
-    b.exit = exit == null ? 0 : exit;
-    b.pendingEnd = true;
-  }
-  /** Called when the next prompt is about to show: the output ends on the line above the cursor. */
-  closeBlock() {
-    const b = this.blocks[this.blocks.length - 1];
-    if (!b || !b.pendingEnd) return;
-    b.pendingEnd = false;
-    b.end = this.term.registerMarker(-1);
-    try {
-      b.deco = this.term.registerDecoration({ marker: b.start, x: 0, width: 1, height: Math.max(1, (b.end ? b.end.line : b.start.line) - b.start.line + 1) });
-      if (b.deco) b.deco.onRender(el => {
-        el.classList.add('block-bar', b.exit ? 'bad' : 'ok');
-        el.title = (b.exit ? `Failed (exit ${b.exit}) · ` : '') + 'click for actions';
-        el.onclick = ev => { ev.stopPropagation(); this.blockMenu(b); };
-      });
-    } catch { /* decorations unavailable */ }
-  }
-  disposeBlock(b) { try { if (b.deco) b.deco.dispose(); if (b.start) b.start.dispose(); if (b.end) b.end.dispose(); } catch { /* ignore */ } }
-  liveBlocks() { return this.blocks.filter(b => b.start && !b.start.isDisposed && b.start.line >= 0); }
-  outputOf(b) {
-    const end = b.end && !b.end.isDisposed ? b.end.line : this.lineNow();
-    return this.textBetween(b.start.line + 1, end);
-  }
-  /** Scrolls to the previous (-1) or next (+1) command. */
-  jumpBlock(dir) {
-    const top = this.term.buffer.active.viewportY, bs = this.liveBlocks();
-    const target = dir < 0 ? [...bs].reverse().find(b => b.start.line < top) : bs.find(b => b.start.line > top);
-    if (!target) { toast(dir < 0 ? 'No earlier command' : 'No later command'); return; }
-    this.term.scrollToLine(Math.max(0, target.start.line - 1));
-    this.flashBlock(target);
-  }
-  flashBlock(b) { if (b.deco && b.deco.element) { b.deco.element.classList.remove('flash'); void b.deco.element.offsetWidth; b.deco.element.classList.add('flash'); } }
-  /** The command whose output is on screen at the top of the viewport (or the last one). */
-  currentBlock() {
-    const top = this.term.buffer.active.viewportY, bs = this.liveBlocks();
-    return [...bs].reverse().find(b => b.start.line <= top + 1) || bs[bs.length - 1] || null;
-  }
-  selectOutput(b) {
-    b = b || this.liveBlocks().filter(x => x.end).pop();
-    if (!b || !b.end) { toast(this.kind === 'other' ? 'Needs shell integration (PowerShell, bash, zsh or fish)' : 'No finished command yet'); return; }
-    const a = b.start.line + 1, z = b.end.line;
-    if (z < a) { toast('That command printed nothing'); return; }
-    this.term.selectLines(a, z);
-  }
-  async blockMenu(b) {
-    const out = this.outputOf(b);
-    const c = await window.bt.menu([
-      { id: 'out', label: 'Copy output', enabled: !!out }, { id: 'cmd', label: 'Copy command' }, { id: 'sel', label: 'Select output', enabled: !!out },
-      { type: 'separator' }, { id: 'again', label: 'Run again' }, { id: 'save', label: 'Save command' }]);
-    if (c === 'out') { window.bt.copy(out); toast('Copied the output'); }
-    else if (c === 'cmd') window.bt.copy(b.command);
-    else if (c === 'sel') this.selectOutput(b);
-    else if (c === 'again') this.run(b.command);
-    else if (c === 'save') { toast(ST.toggleSaved(S, b.command) ? 'Saved' : 'Removed'); save(); }
-    this.term.focus();
-  }
-
   lineNow() { const b = this.term.buffer.active; return b.baseY + b.cursorY; }
   textBetween(a, b) {
     const buf = this.term.buffer.active, out = [];
@@ -848,8 +772,6 @@ function shortcut(e) {
       case 'KeyB': return () => toggleBroadcast();
       case 'KeyS': return () => toggleSidebar();
       case 'KeyO': return () => activePane() && activePane().copyLastOutput();
-      case 'BracketLeft': return () => activePane() && activePane().jumpBlock(-1);
-      case 'BracketRight': return () => activePane() && activePane().jumpBlock(1);
       case 'KeyC': return () => copySelection(activePane());
       case 'KeyV': return async () => activePane() && activePane().paste(await window.bt.paste());
       case 'KeyA': return () => activePane() && activePane().term.selectAll();
@@ -1070,9 +992,6 @@ async function openPalette(startMode = 0) {
     add('Terminal', 'Command history', toggleHistory, 'Ctrl+Shift+H');
     add('Terminal', 'Find in terminal', () => openFind(activePane()), 'Ctrl+Shift+F');
     add('Terminal', 'Copy last command output', () => activePane().copyLastOutput(), 'Ctrl+Shift+O');
-    add('Terminal', 'Select last command output', () => activePane().selectOutput());
-    add('Terminal', 'Jump to previous command', () => activePane().jumpBlock(-1), 'Ctrl+Shift+[');
-    add('Terminal', 'Jump to next command', () => activePane().jumpBlock(1), 'Ctrl+Shift+]');
     for (const sp of S.sshProfiles || []) add('SSH', `SSH: ${sp.name || sp.host}`, () => openSsh(sp));
     add('SSH', 'SSH profiles…', () => { route = 'settings'; settingsSection = 'ssh'; commit(); });
     add('Terminal', 'Clear terminal', () => activePane().term.clear());
@@ -1136,7 +1055,7 @@ const SHORTCUTS = [
     ['Pane layout', 'Ctrl+Shift+L', () => openLayoutPicker($('#layout-btn'))], ['Broadcast typing to all panes', 'Ctrl+Shift+B', toggleBroadcast], ['Swap two panes', 'drag header']]],
   ['Search and history', [['Command palette', 'Ctrl+Shift+K', () => openPalette()], ['Palette: Actions ⇄ Commands', '← →'], ['Command history (this tab)', 'Ctrl+Shift+H', toggleHistory],
     ['Find in terminal', 'Ctrl+Shift+F', () => openFind(activePane())], ['Find next / previous', 'F3 / Shift+F3']]],
-  ['Terminal', [['Copy / paste', 'Ctrl+Shift+C / V'], ['Copy last command output', 'Ctrl+Shift+O', () => activePane().copyLastOutput()], ['Previous / next command', 'Ctrl+Shift+[ / ]'], ['Bigger / smaller text', 'Ctrl+= / Ctrl+-'],
+  ['Terminal', [['Copy / paste', 'Ctrl+Shift+C / V'], ['Copy last command output', 'Ctrl+Shift+O', () => activePane().copyLastOutput()], ['Bigger / smaller text', 'Ctrl+= / Ctrl+-'],
     ['Quick terminal', 'Ctrl+` (changeable)'], ['Open a link', 'click'], ['Keyboard shortcuts', 'F1'], ['Settings', 'Ctrl+,', () => { route = 'settings'; commit(); }]]]
 ];
 function openShortcuts() {

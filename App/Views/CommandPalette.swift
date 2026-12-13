@@ -66,6 +66,9 @@ struct CommandPalette: View {
         for t in model.state.templates { add("New Workspace from “\(t.name)”", t.layout.label, "rectangle.stack.badge.plus") { model.newWorkspace(from: t) } }
         add("Show Command History", "⇧⌘H", "clock.arrow.circlepath") { model.toggleHistory() }
         add("Settings", "⌘,", "gearshape") { model.route = .settings }
+        for p in model.state.sshProfiles where p.command != nil {
+            add("SSH: \(p.displayName)", p.host, "network") { model.openSSH(p) }
+        }
         add("Show Walkthrough", "", "sparkles") { model.walkthroughOpen = true }
         add("Support Better Terminal", "Sponsor or donate", "heart") { model.route = .settings }
         for (i, ws) in model.state.workspaces.enumerated() {

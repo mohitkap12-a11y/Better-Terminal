@@ -9,6 +9,11 @@ enum AppRoute: Hashable { case terminal, settings }
 final class AppModel {
     var state: AppState { didSet { scheduleSave() } }
     @ObservationIgnored let store: WorkspaceStore
+    @ObservationIgnored let settingsFile: SettingsFileSync
+    /// Problems found in settings.json, shown in Settings ▸ Data.
+    var settingsFileErrors: [String] = []
+    /// Tabs saved by the previous run that have not been opened yet (SSH tabs reconnect when they are).
+    @ObservationIgnored private var restoredTabs: Set<UUID> = []
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var sessions: [UUID: TerminalSession] = [:]
     /// Template commands waiting for their shell's first prompt.
@@ -65,7 +70,16 @@ final class AppModel {
         self.store = store
         self.integrationDir = store.directory.appendingPathComponent("shell-integration", isDirectory: true)
         self.eventsDir = store.directory.appendingPathComponent("events", isDirectory: true)
-        self.state = store.loadState()
+        var loaded = store.loadState()
+        let settingsFile = SettingsFileSync(url: isTestRun ? directory.appendingPathComponent("settings.json")
+                                                           : SettingsFileSync.defaultURL())
+        // Edits made to settings.json while the app was closed win.
+        if let edited = settingsFile.read(into: loaded) { loaded = edited }
+        settingsFile.write(loaded)
+        self.settingsFile = settingsFile
+        self.settingsFileErrors = settingsFile.errors
+        self.restoredTabs = Set(loaded.workspaces.flatMap { $0.tabs.map(\.id) })
+        self.state = loaded
         Theme.custom = state.customThemes.map(Theme.init(custom:))
         if state.notifyLongCommands { Notifier.shared.requestAuthorization() }
         Notifier.shared.onOpenTab = { [weak self] id in self?.select(tab: id); NSApp.activate(ignoringOtherApps: true) }
@@ -88,6 +102,7 @@ final class AppModel {
             let out = CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "/tmp/bt-smoke.txt"
             runSmokeTest(resultPath: out)
         }
+        settingsFile.watch { [weak self] in self?.reloadSettingsFile() }
         // Keep the saved terminal text fresh in case of a crash or force quit.
         Task { [weak self] in
             while !Task.isCancelled {
@@ -318,7 +333,10 @@ final class AppModel {
         s.onInput = { [weak self] data in self?.mirror(data, from: id) }
         s.onPaste = { [weak self] in self?.mirrorPaste(from: id) }
         sessions[id] = s
-        if let cmd = tab.startupCommand, !cmd.isEmpty {
+        // A tab opened from an SSH profile connects to the same host again after a relaunch.
+        let reconnect = restoredTabs.remove(id) != nil && state.sshReconnect
+            ? state.sshProfiles.first { $0.id == tab.sshProfileID }?.command : nil
+        if let cmd = reconnect ?? tab.startupCommand, !cmd.isEmpty {
             // Template tabs: wait for the shell's first prompt (so slow or interactive start-up files don't swallow
             // the command). If no prompt signal ever arrives, give up after a while instead of typing blindly.
             pendingStartup[id] = cmd
@@ -489,6 +507,50 @@ final class AppModel {
             if let ti = state.workspaces[wi].tabs.firstIndex(where: { $0.id == id }) {
                 state.workspaces[wi].tabs[ti].startupCommand = nil
             }
+        }
+    }
+
+    // MARK: SSH
+
+    /// Opens the profile's host in a new tab of the current workspace.
+    func openSSH(_ profile: SSHProfile) {
+        guard let command = profile.command else { return }
+        var tab = TerminalTab(title: profile.displayName, hasCustomTitle: true, startupCommand: command)
+        tab.sshProfileID = profile.id
+        route = .terminal
+        mutateActive { $0.add(tab) }
+    }
+
+    /// Adds the hosts of `~/.ssh/config`. Returns a line for the user.
+    func importSSHConfig() -> String {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh/config")
+        let names = SSHConfig.hosts(in: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        guard !names.isEmpty else { return "No hosts found in ~/.ssh/config." }
+        let added = state.importSSHHosts(names)
+        return added == 0 ? "Every host in ~/.ssh/config is already here." : "Imported \(added) host\(added == 1 ? "" : "s")."
+    }
+
+    // MARK: settings.json
+
+    private func reloadSettingsFile() {
+        let before = state
+        let edited = settingsFile.read(into: before)
+        if settingsFileErrors != settingsFile.errors { settingsFileErrors = settingsFile.errors }
+        guard let edited else { return }
+        state = edited
+        applySettingSideEffects(before: before)
+    }
+
+    /// What settings that normally go through their own setters need after being changed in bulk.
+    private func applySettingSideEffects(before: AppState) {
+        applyAppearance()
+        if state.notifyLongCommands && !before.notifyLongCommands { Notifier.shared.requestAuthorization() }
+        if !state.restoreTerminalText && before.restoreTerminalText { clearSavedTerminalText() }
+        if state.quickTerminalEnabled != before.quickTerminalEnabled {
+            if state.quickTerminalEnabled { QuickTerminal.shared.start(model: self) }
+            else { QuickTerminal.shared.stop(); quickStatus = "" }
+        } else if state.quickTerminalEnabled && state.quickTerminalHotkey != before.quickTerminalHotkey {
+            QuickTerminal.shared.restart(model: self)
         }
     }
 
@@ -676,16 +738,7 @@ final class AppModel {
         if let h = historyOpenTab, outcome.removedTabIDs.contains(h) { historyOpenTab = nil }
         state = outcome.state
         Theme.custom = state.customThemes.map(Theme.init(custom:))
-        applyAppearance()
-        // Side effects of settings that normally go through their own setters.
-        if state.notifyLongCommands && !before.notifyLongCommands { Notifier.shared.requestAuthorization() }
-        if !state.restoreTerminalText && before.restoreTerminalText { clearSavedTerminalText() }
-        if state.quickTerminalEnabled != before.quickTerminalEnabled {
-            if state.quickTerminalEnabled { QuickTerminal.shared.start(model: self) }
-            else { QuickTerminal.shared.stop(); quickStatus = "" }
-        } else if state.quickTerminalEnabled && state.quickTerminalHotkey != before.quickTerminalHotkey {
-            QuickTerminal.shared.restart(model: self)
-        }
+        applySettingSideEffects(before: before)
         saveNow()
         Diagnostics.log("imported data (\(mode.rawValue)): \(categories.map(\.rawValue).sorted().joined(separator: ","))")
         return outcome.summary
@@ -900,16 +953,19 @@ final class AppModel {
         saveTask?.cancel()
         let snapshot = state
         let store = store
+        let settingsFile = settingsFile
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             try? store.saveState(snapshot)
+            settingsFile.write(snapshot)
         }
     }
 
     func saveNow() {
         saveTask?.cancel()
         try? store.saveState(state)
+        settingsFile.write(state)
         saveSnapshots()
     }
 

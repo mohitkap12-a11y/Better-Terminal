@@ -4,17 +4,23 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 
 ## [Unreleased]
 
-### Fixed
-- **Windows and Linux: sidebar showed no labels** (workspace names, tabs, Search, Settings) when expanded, and showed a shortcut instead of the workspace name. Introduced in 0.6.0-beta.1.
+### Added
+- **Mac: SSH profiles.** Settings ▸ SSH keeps hosts and imports `~/.ssh/config`; open one from ⌘K. Tabs reconnect after a relaunch (can be turned off). Included in Export / Import.
+- **Mac: settings file.** `~/.config/better-terminal/settings.json`, applied when you save it.
+- **Documentation: inline images on the Mac.** iTerm2 and Sixel images are drawn by the Mac app's terminal.
+
+### Removed
+- **Windows and Linux: command blocks** (the margin bars, their menu, previous / next command and “Select last command output”). Copy Last Command Output stays.
 
 ## [0.6.0] - 2026-12-07
 Command shortcuts, a Windows/Linux sidebar fix and a refreshed website. Release notes shown in the update window: [docs/release-notes/v0.6.0.md](docs/release-notes/v0.6.0.md).
 
 ### Added
-- **Command shortcuts.** Settings ▸ Command shortcuts: give a long command a short name (`gpush` → `git push origin main`). Works as a shell alias in zsh, bash, fish and PowerShell; included in Export / Import (backup and restore) on all platforms.
+- **Command shortcuts.** Settings ▸ Command shortcuts: give a long command a short name (`gpush` → `git push origin main`). Works as a shell alias in zsh, bash, fish and PowerShell; included in Export / Import (backup and restore) on every platform. Mac exports and Windows / Linux exports are separate formats.
 
 ### Fixed
 - **Windows and Linux: sidebar collapse.** Moving the mouse off the expanded sidebar no longer shifts the whole window right before it closes; the overlay now shrinks in place like on macOS.
+- **Windows and Linux: sidebar showed no labels** (workspace names, tabs, Search, Settings) when expanded, and showed a shortcut instead of the workspace name. Broken in the first 0.6.0 beta.
 - **Website: mobile layout.** The download cards no longer overflow the screen on phones.
 
 ## [0.5.0] - 2026-11-30

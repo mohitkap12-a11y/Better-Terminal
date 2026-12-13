@@ -37,6 +37,22 @@ List of saved templates with **Open**, **Edit** and **Delete**, and **Save as Te
 
 Give a long command a short name, like `gpush` for `git push origin main`. Add them under **Settings ▸ Command shortcuts**. They are shell aliases for zsh, bash and fish (and PowerShell on Windows and Linux), so extra arguments are passed along: `gpush --force-with-lease`. Names use letters, digits, `_`, `.` and `-`. New terminals pick changes up; open ones keep what they started with. Shortcuts are included in **Data ▸ Export** and come back with **Import**.
 
+## SSH
+
+Saved hosts. See [SSH profiles](ssh.html).
+
+## Settings file {#settings-file}
+
+The settings you can change in the app are also in `settings.json`:
+
+| System | Path |
+| --- | --- |
+| macOS | `~/.config/better-terminal/settings.json` |
+| Linux | `~/.config/better-terminal/settings.json` (`$XDG_CONFIG_HOME` is respected) |
+| Windows | `%APPDATA%\\better-terminal\\settings.json` |
+
+Edit it in any editor and the app applies the change when you save; changes made in the app are written back. A mistake is reported and the file is left alone until you fix it. **Data ▸ Settings file** shows it in your file manager.
+
 ## Updates
 
 | Setting | Default | What it does |
@@ -50,7 +66,7 @@ Give a long command a short name, like `gpush` for `git push origin main`. Add t
 
 Where your data is stored, with buttons to reveal it. See [Your data and privacy](data-privacy.html).
 
-**Export…** saves your data to a zip file, to back it up or move it to another Mac. Tick what to include:
+**Export…** saves your data to a zip file, to back it up or move it to another Mac. (This section describes the Mac app; [Windows and Linux](windows-linux.html#differences) use their own file, and the two do not read each other's.) Tick what to include:
 
 | Category | What it holds |
 | --- | --- |
@@ -58,6 +74,8 @@ Where your data is stored, with buttons to reveal it. See [Your data and privacy
 | Imported themes | Colour themes imported from iTerm2, Ghostty or kitty. |
 | Workspace templates | Layouts, folders and startup commands. |
 | Saved commands | Commands from ⌘K ▸ Saved, with their names. |
+| Command shortcuts | Short names and the commands they stand for. |
+| SSH profiles | Saved hosts. No passwords or key contents. |
 | Workspaces and tabs | Names, colours, layouts, tabs and their folders. |
 
 Command history and saved terminal text are never exported. Templates can hold startup commands, so look at them before you share the file.

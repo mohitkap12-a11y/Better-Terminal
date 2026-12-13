@@ -1,6 +1,6 @@
 cask "better-terminal" do
-  version "0.2.0"
-  sha256 "a432935079234e32f58aa0a8cca2ec6ad2bf16e06653a1adf8188cfad2875f4a"
+  version "0.6.0"
+  sha256 "cd1562c50e34c9259a8d98a41b3158c8de56ebbe02c7e28522e3a1255c8707b5"
 
   url "https://github.com/mohitkap12-a11y/Better-Terminal/releases/download/v#{version}/BetterTerminal-#{version}.dmg"
   name "Better Terminal"

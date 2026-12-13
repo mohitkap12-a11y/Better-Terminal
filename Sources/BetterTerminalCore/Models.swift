@@ -29,6 +29,8 @@ public struct TerminalTab: Codable, Hashable, Sendable, Identifiable {
     public var shellTitle: String
     /// Typed into the shell once when the tab first opens (workspace templates). Cleared after it ran.
     public var startupCommand: String?
+    /// The SSH profile the tab was opened from, so it can connect again after a relaunch.
+    public var sshProfileID: UUID?
 
     public init(id: UUID = UUID(), title: String = "Terminal",
                 cwd: String = NSHomeDirectory(), shell: String = "/bin/zsh", hasCustomTitle: Bool = false,
@@ -47,6 +49,7 @@ public struct TerminalTab: Codable, Hashable, Sendable, Identifiable {
         hasCustomTitle = try c.decodeIfPresent(Bool.self, forKey: .hasCustomTitle) ?? false
         shellTitle = try c.decodeIfPresent(String.self, forKey: .shellTitle) ?? title
         startupCommand = try c.decodeIfPresent(String.self, forKey: .startupCommand)
+        sshProfileID = try? c.decodeIfPresent(UUID.self, forKey: .sshProfileID)
     }
 }
 
@@ -100,6 +103,12 @@ public struct Workspace: Codable, Hashable, Sendable, Identifiable {
         activeTabID = tab.id
         layout = layout.growing(toFit: tabs.count, along: axis)
         return tab
+    }
+
+    /// Adds a tab that was built elsewhere (an SSH connection) and shows it.
+    public mutating func add(_ tab: TerminalTab) {
+        tabs.append(tab)
+        activeTabID = tab.id
     }
 
     public mutating func closeTab(_ id: UUID) {
@@ -222,6 +231,10 @@ public struct AppState: Codable, Sendable {
     public var quickTerminalHotkey: String = "ctrlGrave"
     /// Right-click on selected text copies it at once instead of showing the menu.
     public var rightClickCopies: Bool = false
+    /// Saved SSH hosts (Settings ▸ SSH).
+    public var sshProfiles: [SSHProfile] = []
+    /// A tab opened from an SSH profile connects again after a relaunch.
+    public var sshReconnect: Bool = true
 
     public init(workspaces: [Workspace] = [], activeWorkspaceID: UUID? = nil) {
         self.workspaces = workspaces
@@ -248,6 +261,8 @@ public struct AppState: Codable, Sendable {
         quickTerminalEnabled = try c.decodeIfPresent(Bool.self, forKey: .quickTerminalEnabled) ?? false
         quickTerminalHotkey = try c.decodeIfPresent(String.self, forKey: .quickTerminalHotkey) ?? "ctrlGrave"
         rightClickCopies = try c.decodeIfPresent(Bool.self, forKey: .rightClickCopies) ?? false
+        sshProfiles = (try? c.decodeIfPresent([SSHProfile].self, forKey: .sshProfiles)) ?? []
+        sshReconnect = try c.decodeIfPresent(Bool.self, forKey: .sshReconnect) ?? true
     }
 
     public static func fresh() -> AppState {
