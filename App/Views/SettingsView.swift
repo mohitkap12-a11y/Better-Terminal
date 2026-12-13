@@ -14,6 +14,7 @@ struct SettingsPage: View {
                     TemplatesSection()
                     SavedCommandsSection()
                     ShortcutsEditorSection()
+                    SSHSection()
                     UpdatesSection()
                     DataSection()
                     SupportSection()
@@ -325,6 +326,85 @@ private struct ShortcutsEditorSection: View {
     }
 }
 
+private struct SSHSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+    @State private var editing: SSHProfile?
+    @State private var message = ""
+
+    var body: some View {
+        @Bindable var model = model
+        SettingsSection(title: "SSH", subtitle: "Saved hosts open in a new tab. Find them in ⌘K by typing “ssh”. Passwords and keys stay with your ssh setup") {
+            if model.state.sshProfiles.isEmpty {
+                Text("No profiles yet. Add one, or import the hosts in ~/.ssh/config.")
+                    .font(.system(size: 12.5)).foregroundStyle(theme.muted).padding(.vertical, 10)
+            }
+            ForEach(model.state.sshProfiles) { p in
+                SettingsRow(title: p.displayName,
+                            subtitle: p.command ?? "Needs a valid host; some options are not allowed") {
+                    HStack(spacing: 8) {
+                        PillButton(title: "Connect", disabled: p.command == nil) { model.openSSH(p) }
+                        PillButton(title: "Edit") { editing = p }
+                        PillButton(title: "Delete") { model.state.sshProfiles.removeAll { $0.id == p.id } }
+                    }
+                }
+            }
+            SettingsRow(title: "Add hosts", subtitle: message) {
+                HStack(spacing: 8) {
+                    PillButton(title: "Add Profile") { editing = SSHProfile() }
+                    PillButton(title: "Import from ~/.ssh/config") { message = model.importSSHConfig() }
+                }
+            }
+            SettingsRow(title: "Reconnect after relaunch",
+                        subtitle: "A tab opened from a profile connects to the same host again when you reopen the app.") {
+                Toggle("", isOn: $model.state.sshReconnect).labelsHidden().toggleStyle(.switch)
+            }
+        }
+        .sheet(item: $editing) { p in SSHProfileEditor(profile: p) }
+    }
+}
+
+private struct SSHProfileEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State var profile: SSHProfile
+
+    private var isNew: Bool { !model.state.sshProfiles.contains { $0.id == profile.id } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(isNew ? "Add SSH profile" : "Edit SSH profile").font(.headline)
+            TextField("Name (optional)", text: $profile.name)
+            TextField("Host", text: $profile.host)
+            HStack {
+                TextField("User (optional)", text: $profile.user)
+                TextField("Port", value: $profile.port, format: .number.grouping(.never)).frame(width: 90)
+            }
+            TextField("Key file (optional), e.g. ~/.ssh/id_ed25519", text: $profile.identityFile)
+            TextField("Extra options (optional), e.g. -J jumphost", text: $profile.extraArgs)
+            if !profile.host.isEmpty, profile.command == nil {
+                Text("Use plain characters only (no quotes, $, ;, & or |). Options that run commands, such as ProxyCommand, belong in ~/.ssh/config.")
+                    .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                Button("Save") {
+                    if let i = model.state.sshProfiles.firstIndex(where: { $0.id == profile.id }) {
+                        model.state.sshProfiles[i] = profile
+                    } else {
+                        model.state.sshProfiles.append(profile)
+                    }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(profile.command == nil)
+            }
+        }
+        .padding(20).frame(width: 520)
+    }
+}
+
 private struct SavedCommandEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -429,8 +509,17 @@ private struct DataSection: View {
                         showsDivider: false) {
                 PillButton(title: "Reveal in Finder") { NSWorkspace.shared.open(model.store.directory) }
             }
+            SettingsRow(title: "Settings file",
+                        subtitle: model.settingsFileErrors.isEmpty
+                            ? "settings.json holds the settings you can change here. Edit it in any editor and the app applies it when you save."
+                            : "Fix these, then save: \(model.settingsFileErrors.joined(separator: " ")) Until then the app does not write to the file.") {
+                PillButton(title: "Show in Finder") {
+                    model.settingsFile.write(model.state)
+                    NSWorkspace.shared.activateFileViewerSelecting([model.settingsFile.url])
+                }
+            }
             SettingsRow(title: "Export",
-                        subtitle: "Save settings, themes, templates, saved commands and workspaces to a zip file, to back them up or move to another Mac. Command history and terminal text are not included.") {
+                        subtitle: "Save settings, themes, templates, commands, shortcuts, SSH profiles and workspaces to a zip file, to back them up or move to another Mac. Command history and terminal text are not included.") {
                 PillButton(title: "Export…") { exporting = true }
             }
             SettingsRow(title: "Import", subtitle: "Restore from an export. You choose what to bring in and whether it replaces or adds to what you have.") {
@@ -496,6 +585,7 @@ private struct ExportSheet: View {
         case .templates: return n(s.templates.count, "template", "templates")
         case .savedCommands: return n(s.savedCommands.count, "command", "commands")
         case .shortcuts: return n(s.shortcuts.count, "shortcut", "shortcuts")
+        case .sshProfiles: return n(s.sshProfiles.count, "profile", "profiles")
         case .workspaces: return n(s.workspaces.count, "workspace", "workspaces") + ", " + n(s.workspaces.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")
         }
     }
@@ -558,6 +648,7 @@ private struct ImportSheet: View {
         case .templates: return n(bundle.templates?.count ?? 0, "template", "templates")
         case .savedCommands: return n(bundle.savedCommands?.count ?? 0, "command", "commands")
         case .shortcuts: return n(bundle.shortcuts?.count ?? 0, "shortcut", "shortcuts")
+        case .sshProfiles: return n(bundle.sshProfiles?.count ?? 0, "profile", "profiles")
         case .workspaces:
             let ws = bundle.workspaces?.workspaces ?? []
             return n(ws.count, "workspace", "workspaces") + ", " + n(ws.reduce(0) { $0 + $1.tabs.count }, "tab", "tabs")

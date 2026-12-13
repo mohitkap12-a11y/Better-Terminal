@@ -43,6 +43,14 @@ A quick tour. Each feature links to its full page.
 
 **[Quick terminal](quick-terminal.html)** pops up a small terminal in the bottom-right corner on a global key, in the folder you were in.
 
+## Connections and configuration
+
+**[SSH profiles](ssh.html)** save your hosts and open them in a new tab, importing from `~/.ssh/config`.
+
+**[Settings file](settings.html#settings-file)**: a hand-editable `settings.json` that reloads when you save.
+
+**[Inline images](terminal.html#images)** in the iTerm2 and Sixel formats.
+
 ## Look and feel
 
 **[Themes](themes.html)**: sixteen built-in themes in light and dark: soft palettes plus Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula and Nord, plus import of iTerm2, Ghostty and kitty colour schemes. Any monospaced font.

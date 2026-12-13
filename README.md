@@ -83,14 +83,14 @@
 
 - **Colour themes.** Default, Mist, Sage, Rose, Lavender, Sand, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine, One, GitHub, Dracula, Nord and Black, each in light and dark with its ANSI palette. System follows your desktop.
 - **Bring your own.** Import iTerm2, Ghostty and kitty themes, and pick any monospaced font.
-- **Backup and restore.** Settings ▸ Data ▸ Export saves workspaces, templates, themes, saved commands, command shortcuts and settings in one file; Import brings them back, on macOS, Windows and Linux.
+- **Backup and restore.** Settings ▸ Data ▸ Export saves workspaces, templates, themes, saved commands, command shortcuts, SSH profiles and settings in one file; Import brings them back on a new machine. Mac exports are read by the Mac app, Windows and Linux exports by those apps.
 
-### Windows and Linux extras
+### Connect and configure
 
-- **Command blocks.** A margin bar per command (green worked, red failed). Click it to copy the output, copy the command, select the output or run it again; `Ctrl+Shift+[` / `]` jump between commands.
 - **SSH profiles** with `~/.ssh/config` import; tabs reconnect after a relaunch.
-- **Settings file.** A hand-editable `settings.json` that reloads instantly.
-- **Inline images** (`imgcat`, Sixel) and **font ligatures**.
+- **Settings file.** A hand-editable `settings.json` that reloads when you save.
+- **Inline images** (`imgcat`, Sixel).
+- **Font ligatures** (Windows and Linux).
 
 ### Everywhere
 
@@ -158,7 +158,7 @@ On Windows and Linux the ⌘ shortcuts are **Ctrl+Shift** (Ctrl+Shift+T new tab,
 
 ## Your data
 
-Everything lives in `~/Library/Application Support/BetterTerminal`: `state.json` (workspaces, tabs, layouts, settings), `history/` (commands per tab), `snapshots/` (terminal text for resume). Settings → Terminal has a switch for resume and a Clear button.
+Everything lives in `~/Library/Application Support/BetterTerminal`: `state.json` (workspaces, tabs, layouts, settings), `history/` (commands per tab), `snapshots/` (terminal text for resume). Settings → Terminal has a switch for resume and a Clear button. The settings you can change in the app are also in `~/.config/better-terminal/settings.json`.
 
 ## Build from source
 

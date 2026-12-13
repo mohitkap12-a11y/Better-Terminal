@@ -8,11 +8,12 @@ import Foundation
 ///     templates.json       workspace templates
 ///     saved-commands.json  saved commands
 ///     shortcuts.json       command shortcuts (aliases)
+///     ssh-profiles.json    SSH profiles
 ///     workspaces.json      workspaces, tabs, layouts (no history, no terminal text)
 ///
 /// Command history and terminal text are never exported: they can contain secrets.
 public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiable {
-    case settings, themes, templates, savedCommands, shortcuts, workspaces
+    case settings, themes, templates, savedCommands, shortcuts, sshProfiles, workspaces
 
     public var id: String { rawValue }
 
@@ -23,6 +24,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .templates: return "Workspace templates"
         case .savedCommands: return "Saved commands"
         case .shortcuts: return "Command shortcuts"
+        case .sshProfiles: return "SSH profiles"
         case .workspaces: return "Workspaces and tabs"
         }
     }
@@ -34,6 +36,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .templates: return "Layouts, folders and startup commands"
         case .savedCommands: return "Commands from ⌘K ▸ Saved"
         case .shortcuts: return "Short names that expand to long commands, like gpush"
+        case .sshProfiles: return "Saved hosts. No passwords or key contents"
         case .workspaces: return "Names, colours, layouts, tabs and their folders. Not history or terminal text"
         }
     }
@@ -45,6 +48,7 @@ public enum ExportCategory: String, Codable, CaseIterable, Sendable, Identifiabl
         case .templates: return "templates.json"
         case .savedCommands: return "saved-commands.json"
         case .shortcuts: return "shortcuts.json"
+        case .sshProfiles: return "ssh-profiles.json"
         case .workspaces: return "workspaces.json"
         }
     }
@@ -111,6 +115,7 @@ public struct ExportSettings: Codable, Sendable, Equatable {
     public var quickTerminalEnabled: Bool?
     public var quickTerminalHotkey: String?
     public var rightClickCopies: Bool?
+    public var sshReconnect: Bool?
 
     public init(_ s: AppState) {
         themeMode = s.themeMode; themeID = s.themeID
@@ -118,6 +123,7 @@ public struct ExportSettings: Codable, Sendable, Equatable {
         restoreTerminalText = s.restoreTerminalText; confirmCloseRunning = s.confirmCloseRunning
         notifyLongCommands = s.notifyLongCommands; quickTerminalEnabled = s.quickTerminalEnabled
         quickTerminalHotkey = s.quickTerminalHotkey; rightClickCopies = s.rightClickCopies
+        sshReconnect = s.sshReconnect
     }
 
     public init(from d: Decoder) throws {
@@ -132,6 +138,7 @@ public struct ExportSettings: Codable, Sendable, Equatable {
         quickTerminalEnabled = try? c.decodeIfPresent(Bool.self, forKey: .quickTerminalEnabled)
         quickTerminalHotkey = try? c.decodeIfPresent(String.self, forKey: .quickTerminalHotkey)
         rightClickCopies = try? c.decodeIfPresent(Bool.self, forKey: .rightClickCopies)
+        sshReconnect = try? c.decodeIfPresent(Bool.self, forKey: .sshReconnect)
     }
 
     public func apply(to s: inout AppState) {
@@ -144,6 +151,7 @@ public struct ExportSettings: Codable, Sendable, Equatable {
         if let v = notifyLongCommands { s.notifyLongCommands = v }
         if let v = quickTerminalEnabled { s.quickTerminalEnabled = v }
         if let v = quickTerminalHotkey { s.quickTerminalHotkey = v }
+        if let v = sshReconnect { s.sshReconnect = v }
         if let v = rightClickCopies { s.rightClickCopies = v }
     }
 }
@@ -161,6 +169,7 @@ public struct ExportBundle: Sendable {
     public var templates: [WorkspaceTemplate]?
     public var savedCommands: [SavedCommand]?
     public var shortcuts: [CommandShortcut]?
+    public var sshProfiles: [SSHProfile]?
     public var workspaces: ExportedWorkspaces?
 
     /// Categories actually present (listed in the manifest and with a readable file).
@@ -172,6 +181,7 @@ public struct ExportBundle: Sendable {
             case .templates: return templates != nil
             case .savedCommands: return savedCommands != nil
             case .shortcuts: return shortcuts != nil
+            case .sshProfiles: return sshProfiles != nil
             case .workspaces: return workspaces != nil
             }
         }
@@ -185,6 +195,7 @@ public struct ExportBundle: Sendable {
         if categories.contains(.templates) { templates = state.templates }
         if categories.contains(.savedCommands) { savedCommands = state.savedCommands }
         if categories.contains(.shortcuts) { shortcuts = state.shortcuts }
+        if categories.contains(.sshProfiles) { sshProfiles = state.sshProfiles }
         if categories.contains(.workspaces) {
             workspaces = ExportedWorkspaces(workspaces: state.workspaces, activeWorkspaceID: state.activeWorkspaceID)
         }
@@ -211,6 +222,7 @@ public struct ExportBundle: Sendable {
         try put(templates, ExportCategory.templates.fileName)
         try put(savedCommands, ExportCategory.savedCommands.fileName)
         try put(shortcuts, ExportCategory.shortcuts.fileName)
+        try put(sshProfiles, ExportCategory.sshProfiles.fileName)
         try put(workspaces, ExportCategory.workspaces.fileName)
     }
 
@@ -236,6 +248,7 @@ public struct ExportBundle: Sendable {
         templates = try get([WorkspaceTemplate].self, .templates)
         savedCommands = try get([SavedCommand].self, .savedCommands)
         shortcuts = try get([CommandShortcut].self, .shortcuts)
+        sshProfiles = try get([SSHProfile].self, .sshProfiles)
         workspaces = try get(ExportedWorkspaces.self, .workspaces)
     }
 
@@ -260,6 +273,7 @@ public struct ImportOutcome: Sendable {
     public var addedTemplates = 0
     public var addedSavedCommands = 0
     public var addedShortcuts = 0
+    public var addedSSHProfiles = 0
     public var settingsApplied = false
 
     public var summary: String {
@@ -271,6 +285,7 @@ public struct ImportOutcome: Sendable {
         count(addedTemplates, "template", "templates")
         count(addedSavedCommands, "saved command", "saved commands")
         count(addedShortcuts, "shortcut", "shortcuts")
+        count(addedSSHProfiles, "SSH profile", "SSH profiles")
         return parts.isEmpty ? "Nothing new to import." : "Imported " + parts.joined(separator: ", ") + "."
     }
 }
@@ -315,6 +330,14 @@ extension AppState {
             if mode == .replace { s.shortcuts = [] }
             for x in list where x.isValid {
                 if s.addShortcut(name: x.name, command: x.command) { out.addedShortcuts += 1 }
+            }
+        }
+
+        if categories.contains(.sshProfiles), let list = bundle.sshProfiles {
+            if mode == .replace { s.sshProfiles = [] }
+            for p in list where p.command != nil {
+                guard !s.sshProfiles.contains(where: { $0.id == p.id || ($0.command == p.command && $0.displayName == p.displayName) }) else { continue }
+                s.sshProfiles.append(p); out.addedSSHProfiles += 1
             }
         }
 

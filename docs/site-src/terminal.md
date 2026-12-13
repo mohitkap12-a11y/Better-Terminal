@@ -44,6 +44,10 @@ URLs in the terminal are underlined when you hover them. Click one to open it in
 
 It is taken from the terminal text added since the command started, so it works for ordinary commands. It is best-effort: if the output scrolled out of the 5,000-line scrollback, or a full-screen program such as `vim` redrew the screen, the result can be incomplete or empty.
 
+## Inline images {#images}
+
+Pictures sent with the iTerm2 (`imgcat`) or Sixel (`chafa --format=sixels`) formats are drawn in the terminal. On Windows and Linux you can switch them off in Settings ▸ Terminal. Images are not restored after a relaunch.
+
 ## Broadcast input {#broadcast}
 
 Broadcast repeats what you type in the focused pane in every other pane of the same workspace. It is for jobs like running the same command on several servers.
