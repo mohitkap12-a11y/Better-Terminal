@@ -235,6 +235,10 @@ public struct AppState: Codable, Sendable {
     public var sshProfiles: [SSHProfile] = []
     /// A tab opened from an SSH profile connects again after a relaunch.
     public var sshReconnect: Bool = true
+    /// Plugins the user turned on. Every plugin starts off; not part of export or settings.json.
+    public var enabledPlugins: [String] = []
+    /// Per plugin: its setting values (a webhook address, for example).
+    public var pluginSettings: [String: [String: String]] = [:]
 
     public init(workspaces: [Workspace] = [], activeWorkspaceID: UUID? = nil) {
         self.workspaces = workspaces
@@ -263,6 +267,8 @@ public struct AppState: Codable, Sendable {
         rightClickCopies = try c.decodeIfPresent(Bool.self, forKey: .rightClickCopies) ?? false
         sshProfiles = (try? c.decodeIfPresent([SSHProfile].self, forKey: .sshProfiles)) ?? []
         sshReconnect = try c.decodeIfPresent(Bool.self, forKey: .sshReconnect) ?? true
+        enabledPlugins = (try? c.decodeIfPresent([String].self, forKey: .enabledPlugins)) ?? []
+        pluginSettings = (try? c.decodeIfPresent([String: [String: String]].self, forKey: .pluginSettings)) ?? [:]
     }
 
     public static func fresh() -> AppState {

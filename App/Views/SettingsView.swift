@@ -15,6 +15,7 @@ struct SettingsPage: View {
                     SavedCommandsSection()
                     ShortcutsEditorSection()
                     SSHSection()
+                    PluginsSection()
                     UpdatesSection()
                     DataSection()
                     SupportSection()
@@ -361,6 +362,45 @@ private struct SSHSection: View {
             }
         }
         .sheet(item: $editing) { p in SSHProfileEditor(profile: p) }
+    }
+}
+
+private struct PluginsSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+
+    private func binding(_ plugin: String, _ key: String) -> Binding<String> {
+        Binding(get: { model.state.pluginSettings[plugin]?[key] ?? "" },
+                set: { model.state.pluginSettings[plugin, default: [:]][key] = $0 })
+    }
+
+    var body: some View {
+        SettingsSection(title: "Plugins", subtitle: "Extra commands in ⌘K ▸ Plugins. A plugin runs scripts on your Mac, so each one is off until you turn it on") {
+            ForEach(model.plugins) { p in
+                SettingsRow(title: p.name, subtitle: p.bundled ? p.description : "\(p.description) Added by you.") {
+                    Toggle("", isOn: Binding(get: { model.state.enabledPlugins.contains(p.id) },
+                                             set: { model.setPlugin(p.id, enabled: $0) }))
+                        .labelsHidden().toggleStyle(.switch).accessibilityLabel(p.name)
+                }
+                if model.state.enabledPlugins.contains(p.id) {
+                    ForEach(p.settings) { s in
+                        if s.type == "bool" {
+                            Toggle(s.label, isOn: Binding(get: { binding(p.id, s.key).wrappedValue == "true" },
+                                                          set: { binding(p.id, s.key).wrappedValue = $0 ? "true" : "false" }))
+                                .toggleStyle(.checkbox).padding(.vertical, 4)
+                        } else {
+                            TextField(s.label, text: binding(p.id, s.key)).textFieldStyle(.roundedBorder).padding(.vertical, 4)
+                        }
+                    }
+                }
+            }
+            SettingsRow(title: "Your own plugins", subtitle: "Put a plugin folder here, then reload.") {
+                HStack(spacing: 8) {
+                    PillButton(title: "Open Folder") { NSWorkspace.shared.open(model.userPluginsFolder) }
+                    PillButton(title: "Reload") { model.reloadPlugins() }
+                }
+            }
+        }
     }
 }
 

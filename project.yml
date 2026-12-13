@@ -20,6 +20,9 @@ targets:
       - App
       - path: Resources/AppIcon.png
         buildPhase: resources
+      - path: plugins
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: BetterTerminal
         product: BetterTerminalCore

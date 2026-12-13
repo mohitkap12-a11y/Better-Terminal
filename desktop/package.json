@@ -53,6 +53,12 @@
       "node_modules/node-pty/build/Release/*.node",
       "node_modules/node-pty/build/Release/spawn-helper"
     ],
+    "extraResources": [
+      {
+        "from": "../plugins",
+        "to": "plugins"
+      }
+    ],
     "asarUnpack": [
       "node_modules/node-pty/**"
     ],

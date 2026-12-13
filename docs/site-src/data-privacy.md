@@ -38,4 +38,4 @@ The logs never contain commands or terminal text.
 
 ## What leaves your Mac
 
-Only the update check: a request for the appcast file on GitHub, which includes the app version. Downloads of new versions come from GitHub Releases. Notifications for long commands are local. Nothing in the app sends your commands, output or folders anywhere.
+On its own, only the update check: a request for the appcast file on GitHub, which includes the app version. Downloads of new versions come from GitHub Releases. Notifications for long commands are local. The app sends your commands, output or folders nowhere unless you turn on a [plugin](plugins.html) that does: Notify posts to the webhook you give it, and includes the command only if you ask. Plugins you add yourself can do anything you can.

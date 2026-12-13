@@ -92,10 +92,14 @@
 - **Inline images** (`imgcat`, Sixel).
 - **Font ligatures** (Windows and Linux).
 
+### Plugins
+
+Turn on what you need in Settings ▸ Plugins, then find it in ⌘K ▸ Plugins: **project commands** (npm, make, Cargo, Go, Swift), **git actions**, **Docker** containers, listening **ports**, and **Notify** (a Slack or Discord webhook when a long command finishes). Or [write your own](https://mohitkap12-a11y.github.io/Better-Terminal/docs/plugins.html): a folder with a small JSON file and a script.
+
 ### Everywhere
 
 - **Updates built in** ([Sparkle](https://sparkle-project.org) on macOS, in-app on Windows and Linux), Stable by default or Beta in Settings.
-- **Private.** No account and no telemetry; the only network call is the update check.
+- **Private.** No account and no telemetry; on its own the app only checks for updates. Plugins are off until you turn them on.
 
 ## Install
 

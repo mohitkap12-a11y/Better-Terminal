@@ -1,0 +1,10 @@
+{
+  "id": "ports",
+  "name": "Ports",
+  "description": "See what is listening on which port, and stop it.",
+  "list": {
+    "unix": "list.sh",
+    "windows": "list.ps1"
+  },
+  "order": 40
+}

@@ -45,6 +45,8 @@ A quick tour. Each feature links to its full page.
 
 ## Connections and configuration
 
+**[Plugins](plugins.html)** add project scripts, git and Docker actions, listening ports and webhook messages to the command palette.
+
 **[SSH profiles](ssh.html)** save your hosts and open them in a new tab, importing from `~/.ssh/config`.
 
 **[Settings file](settings.html#settings-file)**: a hand-editable `settings.json` that reloads when you save.

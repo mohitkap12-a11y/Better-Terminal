@@ -12,6 +12,8 @@ final class AppModel {
     @ObservationIgnored let settingsFile: SettingsFileSync
     /// Problems found in settings.json, shown in Settings ▸ Data.
     var settingsFileErrors: [String] = []
+    /// Bundled and user-added plugins, on or off.
+    var plugins: [Plugin] = []
     /// Tabs saved by the previous run that have not been opened yet (SSH tabs reconnect when they are).
     @ObservationIgnored private var restoredTabs: Set<UUID> = []
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -102,6 +104,7 @@ final class AppModel {
             let out = CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "/tmp/bt-smoke.txt"
             runSmokeTest(resultPath: out)
         }
+        reloadPlugins()
         settingsFile.watch { [weak self] in self?.reloadSettingsFile() }
         // Keep the saved terminal text fresh in case of a crash or force quit.
         Task { [weak self] in
@@ -484,6 +487,7 @@ final class AppModel {
 
     private func finished(_ entry: HistoryEntry, tab id: UUID) {
         if entry.failed, !isVisible(id) { failedTabs.insert(id) }
+        if (entry.duration ?? 0) >= Notifier.longCommandSeconds { runFinishedPlugins(entry) }
         guard state.notifyLongCommands, (entry.duration ?? 0) >= Notifier.longCommandSeconds, !isVisible(id),
               let tab = state.workspaces.lazy.flatMap({ $0.tabs }).first(where: { $0.id == id }) else { return }
         Notifier.shared.commandFinished(title: tab.title, command: entry.command,
@@ -528,6 +532,49 @@ final class AppModel {
         guard !names.isEmpty else { return "No hosts found in ~/.ssh/config." }
         let added = state.importSSHHosts(names)
         return added == 0 ? "Every host in ~/.ssh/config is already here." : "Imported \(added) host\(added == 1 ? "" : "s")."
+    }
+
+    // MARK: Plugins
+
+    var userPluginsFolder: URL { store.directory.appendingPathComponent("plugins", isDirectory: true) }
+
+    func reloadPlugins() {
+        try? FileManager.default.createDirectory(at: userPluginsFolder, withIntermediateDirectories: true)
+        plugins = Plugins.discover(bundled: Bundle.main.resourceURL?.appendingPathComponent("plugins"), user: userPluginsFolder)
+    }
+
+    private var enabledPlugins: [Plugin] { plugins.filter { state.enabledPlugins.contains($0.id) } }
+    var hasListPlugins: Bool { enabledPlugins.contains { $0.listScript != nil } }
+
+    func setPlugin(_ id: String, enabled: Bool) {
+        state.enabledPlugins.removeAll { $0 == id }
+        if enabled { state.enabledPlugins.append(id) }
+    }
+
+    /// What the enabled plugins offer for the active tab's folder.
+    func pluginItems() async -> [(plugin: String, item: PluginItem)] {
+        let folder = activeTabFolder ?? NSHomeDirectory()
+        let jobs = enabledPlugins.compactMap { p in
+            p.listScript.map { (name: p.name, script: $0, env: Plugins.environment(for: p, values: state.pluginSettings[p.id] ?? [:])) }
+        }
+        var out: [(plugin: String, item: PluginItem)] = []
+        let tasks = jobs.map { job in
+            Task.detached { (job.name, Plugins.parse(Plugins.run(job.script, folder: folder, extra: job.env))) }
+        }
+        for task in tasks {
+            let (name, items) = await task.value
+            out += items.map { (name, $0) }
+        }
+        return out
+    }
+
+    private func runFinishedPlugins(_ entry: HistoryEntry) {
+        for p in enabledPlugins {
+            guard let script = p.finishedScript else { continue }
+            let env = Plugins.environment(for: p, values: state.pluginSettings[p.id] ?? [:])
+                .merging(Plugins.environment(for: entry)) { _, new in new }
+            Task.detached { _ = Plugins.run(script, folder: entry.cwd, extra: env, timeout: 15) }
+        }
     }
 
     // MARK: settings.json
@@ -942,8 +989,9 @@ final class AppModel {
             self.activeSession()?.run("echo \(marker)")
             try? await Task.sleep(for: .seconds(4))
             let text = self.activeSession()?.snapshotText() ?? ""
-            let pass = text.components(separatedBy: marker).count - 1 >= 2     // typed line + output
-            try? (pass ? "PASS" : "FAIL: marker not found\n" + text.suffix(400)).write(toFile: resultPath, atomically: true, encoding: .utf8)
+            let pluginsBundled = self.plugins.filter(\.bundled).count == 5
+            let pass = text.components(separatedBy: marker).count - 1 >= 2 && pluginsBundled   // typed line + output
+            try? (pass ? "PASS" : "FAIL: marker not found or plugins missing (\(pluginsBundled))\n" + text.suffix(400)).write(toFile: resultPath, atomically: true, encoding: .utf8)
             exit(pass ? 0 : 1)
         }
     }

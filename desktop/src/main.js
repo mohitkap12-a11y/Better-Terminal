@@ -10,6 +10,7 @@ const State = require('./core/state');
 const Git = require('./core/git');
 const SettingsFile = require('./core/settingsfile');
 const Ssh = require('./core/ssh');
+const Plugins = require('./core/plugins');
 const Version = require('./core/version');
 const { parseJSONL } = require('./core/tracker');
 
@@ -102,6 +103,29 @@ ipcMain.on('settings:reveal', () => { try { if (!fs.existsSync(SETTINGS_FILE)) w
 ipcMain.handle('ssh:config', () => {
   try { return Ssh.parseConfig(fs.readFileSync(path.join(HOME, '.ssh', 'config'), 'utf8')); } catch { return []; }
 });
+
+// ---------------------------------------------------------------- plugins
+const BUNDLED_PLUGINS = app.isPackaged ? path.join(process.resourcesPath, 'plugins') : path.join(__dirname, '..', '..', 'plugins');
+const USER_PLUGINS = path.join(DATA, 'plugins');
+fs.mkdirSync(USER_PLUGINS, { recursive: true });
+let plugins = null;
+const allPlugins = () => plugins || (plugins = Plugins.discover(BUNDLED_PLUGINS, USER_PLUGINS));
+const pluginsOn = ids => allPlugins().filter(p => Array.isArray(ids) && ids.includes(p.id));
+ipcMain.handle('plugins:list', (_e, reload) => {
+  if (reload) plugins = null;
+  return allPlugins().map(p => ({ id: p.id, name: p.name, description: p.description, settings: p.settings, bundled: p.bundled, lists: !!p.list }));
+});
+ipcMain.handle('plugins:items', async (_e, folder, ids, values) => {
+  const results = await Promise.all(pluginsOn(ids).filter(p => p.list).map(async p =>
+    Plugins.parse(await Plugins.run(p.list, folder, Plugins.settingsEnv(p, (values || {})[p.id]))).map(i => Object.assign({ plugin: p.name }, i))));
+  return results.flat();
+});
+ipcMain.on('plugins:finished', (_e, entry, ids, values) => {
+  for (const p of pluginsOn(ids)) {
+    if (p.finished) Plugins.run(p.finished, entry.cwd, Object.assign(Plugins.settingsEnv(p, (values || {})[p.id]), Plugins.commandEnv(entry)), 15000);
+  }
+});
+ipcMain.on('plugins:folder', () => shell.openPath(USER_PLUGINS));
 
 // ---------------------------------------------------------------- shells
 function onPath(exe) {
@@ -262,6 +286,7 @@ ipcMain.handle('data:export', async (e) => {
   const history = {};
   for (const f of fs.readdirSync(P.history)) if (f.endsWith('.jsonl')) history[f.slice(0, -6)] = parseJSONL(fs.readFileSync(path.join(P.history, f), 'utf8'));
   const state = Object.assign({}, lastState || loadState());
+  delete state.enabledPlugins; delete state.pluginSettings; // turning plugins on stays a choice made on each computer
   fs.writeFileSync(r.filePath, JSON.stringify({ format: 'better-terminal-data', version: 1, exportedAt: new Date().toISOString(), state, history }, null, 2));
   return { ok: true, path: r.filePath };
 });

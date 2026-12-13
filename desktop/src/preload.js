@@ -13,6 +13,10 @@ contextBridge.exposeInMainWorld('bt', {
   revealSettings: () => ipcRenderer.send('settings:reveal'),
   onSettingsFile: fn => on('settings:file', fn),
   sshConfig: () => ipcRenderer.invoke('ssh:config'),
+  plugins: reload => ipcRenderer.invoke('plugins:list', reload),
+  pluginItems: (folder, ids, values) => ipcRenderer.invoke('plugins:items', folder, ids, values),
+  pluginFinished: (entry, ids, values) => ipcRenderer.send('plugins:finished', entry, ids, values),
+  openPluginsFolder: () => ipcRenderer.send('plugins:folder'),
 
   spawn: o => ipcRenderer.invoke('pty:spawn', o),
   write: (id, d) => ipcRenderer.send('pty:write', id, d),

@@ -12,7 +12,7 @@ private struct PaletteItem: Identifiable {
     let action: () -> Void
 }
 
-private enum PaletteTab: String, CaseIterable { case actions = "Actions", commands = "Commands", saved = "Saved" }
+private enum PaletteTab: String, CaseIterable { case actions = "Actions", commands = "Commands", saved = "Saved", plugins = "Plugins" }
 
 /// ⌘K. Actions tab: actions, workspaces, layouts and themes.
 /// Commands tab (→): the last 30 commands from every terminal, searchable. ⌘S saves the highlighted one.
@@ -27,6 +27,10 @@ struct CommandPalette: View {
     @State private var hits: [AppModel.HistoryHit] = []
     @State private var tab: PaletteTab = .actions
     @FocusState private var focused: Bool
+    /// nil while the plugin scripts are still running.
+    @State private var pluginHits: [(plugin: String, item: PluginItem)]?
+
+    private var tabs: [PaletteTab] { PaletteTab.allCases.filter { $0 != .plugins || model.hasListPlugins } }
 
     private func commandItem(_ h: AppModel.HistoryHit, subtitlePrefix: String = "") -> PaletteItem {
         PaletteItem(title: h.entry.command,
@@ -47,6 +51,16 @@ struct CommandPalette: View {
                     dismiss(); model.use(c, run: NSEvent.modifierFlags.contains(.command))
                 }
             }
+        }
+
+        if tab == .plugins {
+            return (pluginHits ?? []).filter { q.isEmpty || "\($0.plugin) \($0.item.title) \($0.item.detail) \($0.item.command)".localizedCaseInsensitiveContains(q) }
+                .map { hit in
+                    PaletteItem(title: "\(hit.plugin) · \(hit.item.title)", subtitle: hit.item.command, symbol: "puzzlepiece.extension",
+                                command: hit.item.command, saved: model.isSaved(hit.item.command)) {
+                        dismiss(); model.use(SavedCommand(command: hit.item.command), run: NSEvent.modifierFlags.contains(.command))
+                    }
+                }
         }
 
         var all: [PaletteItem] = []
@@ -102,7 +116,7 @@ struct CommandPalette: View {
             }
             .padding(Metrics.s4)
             HStack(spacing: 6) {
-                ForEach(PaletteTab.allCases, id: \.self) { t in
+                ForEach(tabs, id: \.self) { t in
                     Button { tab = t } label: {
                         Text(t.rawValue).font(.system(size: 12, weight: tab == t ? .semibold : .regular))
                             .padding(.horizontal, 10).padding(.vertical, 4)
@@ -124,10 +138,10 @@ struct CommandPalette: View {
                         HStack(spacing: Metrics.s3) {
                             Image(systemName: item.symbol).frame(width: 20).foregroundStyle(theme.muted)
                             Text(item.title).lineLimit(1).truncationMode(.middle)
-                                .font(tab == .actions ? .body : .system(.body, design: .monospaced))
+                                .font(tab == .actions || tab == .plugins ? .body : .system(.body, design: .monospaced))
                             Spacer()
                             Text(item.subtitle).lineLimit(1).truncationMode(.middle)
-                                .font(tab == .saved ? .system(.caption, design: .monospaced) : .caption)
+                                .font(tab == .saved || tab == .plugins ? .system(.caption, design: .monospaced) : .caption)
                                 .foregroundStyle(theme.faint)
                             if tab == .commands && item.saved {
                                 Image(systemName: "star.fill").font(.caption).foregroundStyle(theme.muted)
@@ -154,7 +168,7 @@ struct CommandPalette: View {
             if tab != .actions {
                 Divider()
                 Text(tab == .commands ? "⏎ puts the command at that tab's prompt · ⌘⏎ runs it · ⌘S saves it"
-                                      : "⏎ puts it at the focused terminal's prompt · ⌘⏎ runs it · ⌘S removes it")
+                     : "⏎ puts it at the focused terminal's prompt · ⌘⏎ runs it · ⌘S \(tab == .saved ? "removes" : "saves") it")
                     .font(.caption).foregroundStyle(theme.faint).padding(.vertical, 6)
             }
         }
@@ -177,11 +191,16 @@ struct CommandPalette: View {
         case .actions: "Type an action, or press → for your recent and saved commands"
         case .commands: "Search commands from all terminals"
         case .saved: "Search saved commands"
+        case .plugins: "Search what your plugins offer here"
         }
     }
 
     @ViewBuilder private var emptyState: some View {
         switch tab {
+        case .plugins:
+            if pluginHits == nil { ProgressView() }
+            else { ContentUnavailableView("Nothing here", systemImage: "puzzlepiece.extension",
+                                          description: Text("Your plugins have nothing to offer for this folder.")) }
         case .actions: ContentUnavailableView("No matches", systemImage: "magnifyingglass")
         case .commands: ContentUnavailableView("No commands yet", systemImage: "clock")
         case .saved:
@@ -196,7 +215,7 @@ struct CommandPalette: View {
 
     /// → goes to the next tab, ← to the previous one (no wrap-around).
     private func switchTab(_ delta: Int) {
-        let all = PaletteTab.allCases
+        let all = tabs
         guard let i = all.firstIndex(of: tab) else { return }
         tab = all[min(max(i + delta, 0), all.count - 1)]
     }
@@ -218,6 +237,10 @@ struct CommandPalette: View {
     private func reload() async {
         let q = query.trimmingCharacters(in: .whitespaces)
         hits = tab == .commands ? model.searchAllHistory(q, limit: 30) : []
+        if tab == .plugins && pluginHits == nil {
+            let found = await model.pluginItems()
+            if !Task.isCancelled { pluginHits = found }
+        }
     }
 
     private func run(_ i: Int) {

@@ -1,0 +1,10 @@
+{
+  "id": "git-actions",
+  "name": "Git actions",
+  "description": "Pull, push, fetch and switch branches in the current repository.",
+  "list": {
+    "unix": "list.sh",
+    "windows": "list.ps1"
+  },
+  "order": 20
+}
