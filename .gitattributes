@@ -1,0 +1,2 @@
+# Plugin scripts run with /bin/sh, which does not accept Windows line endings.
+plugins/**/*.sh text eol=lf

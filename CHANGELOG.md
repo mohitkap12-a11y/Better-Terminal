@@ -5,6 +5,7 @@ All notable changes. Release notes shown in the update window live in `docs/rele
 ## [Unreleased]
 
 ### Added
+- **Plugins** on macOS, Windows and Linux: Settings ▸ Plugins and a Plugins tab in the command palette. Included: project commands, git actions, Docker, ports and Notify (webhook when a long command finishes). Add your own with a folder, a `plugin.json` and a script. All are off until turned on.
 - **Mac: SSH profiles.** Settings ▸ SSH keeps hosts and imports `~/.ssh/config`; open one from ⌘K. Tabs reconnect after a relaunch (can be turned off). Included in Export / Import.
 - **Mac: settings file.** `~/.config/better-terminal/settings.json`, applied when you save it.
 - **Documentation: inline images on the Mac.** iTerm2 and Sixel images are drawn by the Mac app's terminal.

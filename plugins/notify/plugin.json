@@ -1,0 +1,22 @@
+{
+  "id": "notify",
+  "name": "Notify",
+  "description": "Post to a Slack or Discord webhook when a long command finishes.",
+  "onCommandFinished": {
+    "unix": "send.sh",
+    "windows": "send.ps1"
+  },
+  "settings": [
+    {
+      "key": "url",
+      "label": "Webhook URL",
+      "type": "text"
+    },
+    {
+      "key": "include_command",
+      "label": "Include the command text",
+      "type": "bool"
+    }
+  ],
+  "order": 50
+}

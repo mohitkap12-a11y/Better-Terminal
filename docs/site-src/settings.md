@@ -41,6 +41,10 @@ Give a long command a short name, like `gpush` for `git push origin main`. Add t
 
 Saved hosts. See [SSH profiles](ssh.html).
 
+## Plugins
+
+Turn plugins on and set them up. See [Plugins](plugins.html). Which plugins are on, and their settings, are not part of Export or `settings.json`.
+
 ## Settings file {#settings-file}
 
 The settings you can change in the app are also in `settings.json`:

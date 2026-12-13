@@ -263,6 +263,7 @@ class Pane {
         if (!this.quick) window.bt.historyAppend(this.id, entry);
         this.pendingOutput = { start: this.cmdStartLine };
         this.maybeNotify(entry);
+        if (!this.quick && S.enabledPlugins.length && entry.duration >= (S.notifyAfterSeconds || 10)) window.bt.pluginFinished(entry, S.enabledPlugins, S.pluginSettings);
         if (historyOpen && activePane() === this) renderHistory();
         if (window.__smoke) window.__smoke.onEntry(entry);
       }
@@ -963,13 +964,16 @@ function openLayoutPicker(anchor) {
 }
 
 // Command palette: Actions → Recent commands → Saved commands (← → to switch)
-const PAL_MODES = ['Actions', 'Recent', 'Saved'];
+const PAL_MODES = ['Actions', 'Recent', 'Saved', 'Plugins'];
 async function openPalette(startMode = 0) {
   let modeI = startMode, sel = 0, allHist = await window.bt.historyAll();
   const input = h('input', { placeholder: 'Type a command or search…', spellcheck: 'false' });
   const seg = h('div', { class: 'seg' });
   const list = h('div', { class: 'pal-list' });
   const target = activePane();
+  const hasPlugins = (await window.bt.plugins()).some(p => p.lists && S.enabledPlugins.includes(p.id));
+  const modes = hasPlugins ? PAL_MODES : PAL_MODES.slice(0, 3);
+  let pluginHits = null, loadingPlugins = false;
   let items = [];
   const sheet = h('div', { class: 'sheet' }, h('div', { class: 'palette-in', html: icon('search', 16) }), list,
     h('div', { class: 'pal-foot' }, h('span', null, '← → switch lists'), h('span', null, '↑↓ move'), h('span', null, 'Enter choose'), h('span', null, 'Ctrl+Enter run command'), h('span', null, 'Esc close')));
@@ -1008,15 +1012,22 @@ async function openPalette(startMode = 0) {
   }
   function refresh() {
     seg.innerHTML = '';
-    PAL_MODES.forEach((m, i) => seg.append(h('button', { class: i === modeI ? 'on' : '', onmousedown: e => { e.preventDefault(); modeI = i; sel = 0; refresh(); } }, m)));
+    modes.forEach((m, i) => seg.append(h('button', { class: i === modeI ? 'on' : '', onmousedown: e => { e.preventDefault(); modeI = i; sel = 0; refresh(); } }, m)));
     const q = input.value.trim().toLowerCase();
     if (modeI === 0) items = actions().filter(a => !q || (a.group + ' ' + a.label).toLowerCase().includes(q));
     else if (modeI === 1) items = TR.search(allHist, q, q ? 200 : 30).map(e => ({ group: q ? 'All history' : 'Last 30 commands', label: e.command, cmd: true, sub: tilde(e.cwd), bad: e.exitCode != null && e.exitCode !== 0 }));
-    else items = S.savedCommands.filter(s => !q || (s.command + ' ' + (s.name || '')).toLowerCase().includes(q)).map(s => ({ group: 'Saved commands', label: s.command, cmd: true, sub: s.name, saved: s }));
+    else if (modeI === 3) {
+      if (!pluginHits && !loadingPlugins) {
+        loadingPlugins = true;
+        window.bt.pluginItems(activeTab().cwd, S.enabledPlugins, S.pluginSettings).then(found => { pluginHits = found; if (list.isConnected) refresh(); });
+      }
+      items = (pluginHits || []).filter(p => !q || `${p.plugin} ${p.title} ${p.detail} ${p.command}`.toLowerCase().includes(q))
+        .map(p => ({ group: p.plugin, label: p.title, sub: p.command, command: p.command }));
+    } else items = S.savedCommands.filter(s => !q || (s.command + ' ' + (s.name || '')).toLowerCase().includes(q)).map(s => ({ group: 'Saved commands', label: s.command, cmd: true, sub: s.name, saved: s }));
     sel = Math.min(sel, Math.max(0, items.length - 1));
     list.innerHTML = '';
     let g = null;
-    if (!items.length) list.append(h('div', { class: 'empty' }, modeI === 2 ? 'No saved commands yet. Right-click a command in History to save it.' : modeI === 1 ? 'No commands yet.' : 'Nothing matches.'));
+    if (!items.length) list.append(h('div', { class: 'empty' }, modeI === 3 ? (pluginHits ? 'Your plugins have nothing to offer for this folder.' : 'Loading…') : modeI === 2 ? 'No saved commands yet. Right-click a command in History to save it.' : modeI === 1 ? 'No commands yet.' : 'Nothing matches.'));
     items.forEach((it, i) => {
       if (it.group !== g) { g = it.group; list.append(h('div', { class: 'pal-group' }, g)); }
       const row = h('div', { class: 'pal-item' + (i === sel ? ' sel' : '') },
@@ -1031,14 +1042,14 @@ async function openPalette(startMode = 0) {
   function choose(it, runIt) {
     if (!it) return;
     close();
-    if (it.cmd) { const p = target && terms.has(target.id) ? target : activePane(); if (p) (runIt ? p.run : p.insert).call(p, it.label); }
+    if (it.cmd || it.command) { const p = target && terms.has(target.id) ? target : activePane(); if (p) (runIt ? p.run : p.insert).call(p, it.command || it.label); }
     else it.run();
   }
   input.addEventListener('input', () => { sel = 0; refresh(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); refresh(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); refresh(); e.preventDefault(); }
-    else if (e.key === 'ArrowRight' && input.selectionStart === input.value.length) { modeI = Math.min(modeI + 1, 2); sel = 0; refresh(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' && input.selectionStart === input.value.length) { modeI = Math.min(modeI + 1, modes.length - 1); sel = 0; refresh(); e.preventDefault(); }
     else if (e.key === 'ArrowLeft' && input.selectionStart === 0) { modeI = Math.max(modeI - 1, 0); sel = 0; refresh(); e.preventDefault(); }
     else if (e.key === 'Enter') { e.preventDefault(); choose(items[sel], e.ctrlKey); }
   });
@@ -1097,7 +1108,7 @@ function walkthrough() {
 }
 
 // ==================================================================== settings
-const SECTIONS = [['general', 'General'], ['appearance', 'Appearance'], ['terminal', 'Terminal'], ['ssh', 'SSH'], ['quick', 'Quick terminal'], ['notifications', 'Notifications'],
+const SECTIONS = [['general', 'General'], ['appearance', 'Appearance'], ['terminal', 'Terminal'], ['ssh', 'SSH'], ['plugins', 'Plugins'], ['quick', 'Quick terminal'], ['notifications', 'Notifications'],
   ['templates', 'Templates'], ['commands', 'Saved commands'], ['aliases', 'Command shortcuts'], ['data', 'Data'], ['updates', 'Updates'], ['shortcuts', 'Shortcuts'], ['about', 'About']];
 function sw(checked, onchange) { const i = h('input', { type: 'checkbox', class: 'switch' }); i.checked = !!checked; i.addEventListener('change', () => onchange(i.checked)); return i; }
 function row(label, sub, control) { return h('div', { class: 'set-row' }, h('div', { class: 'lbl' }, label, sub && h('small', null, sub)), control); }
@@ -1191,6 +1202,26 @@ async function renderSettings() {
     card.append(actions);
     body.append(h('h2', null, 'SSH'), h('p', { class: 'lead' }, 'Saved hosts open in a new tab with ssh. Find them in Ctrl+Shift+K (type “ssh”). Passwords and keys stay with your ssh setup; nothing is stored here but the host details.'),
       card, h('div', { class: 'card' }, row('Reconnect after relaunch', 'A tab opened from a profile connects to the same host again when you reopen the app.', sw(S.sshReconnect, v => set('sshReconnect', v)))));
+  } else if (S_ === 'plugins') {
+    const card = h('div', { class: 'card' });
+    for (const pl of await window.bt.plugins()) {
+      const on = S.enabledPlugins.includes(pl.id), values = S.pluginSettings[pl.id] || {};
+      card.append(row(pl.name, pl.bundled ? pl.description : `${pl.description} Added by you.`, sw(on, v => {
+        S.enabledPlugins = S.enabledPlugins.filter(x => x !== pl.id).concat(v ? [pl.id] : []); save(); renderSettings();
+      })));
+      if (!on) continue;
+      for (const s of pl.settings) {
+        const put = v => { S.pluginSettings[pl.id] = Object.assign({}, S.pluginSettings[pl.id], { [s.key]: v }); save(); };
+        if (s.type === 'bool') { card.append(row(s.label, null, sw(values[s.key] === 'true', v => put(String(v))))); continue; }
+        const i = h('input', { type: 'text', value: values[s.key] || '', spellcheck: 'false', style: 'width:320px' });
+        i.addEventListener('change', () => put(i.value.trim()));
+        card.append(row(s.label, null, i));
+      }
+    }
+    card.append(h('div', { class: 'list-row', style: 'gap:8px' },
+      h('button', { class: 'btn small', onclick: () => window.bt.openPluginsFolder() }, 'Open plugins folder'),
+      h('button', { class: 'btn small', onclick: async () => { await window.bt.plugins(true); renderSettings(); } }, 'Reload')));
+    body.append(h('h2', null, 'Plugins'), h('p', { class: 'lead' }, 'Extra commands in Ctrl+Shift+K ▸ Plugins. A plugin runs scripts on your computer, so each one is off until you turn it on.'), card);
   } else if (S_ === 'quick') {
     const keyIn = h('input', { type: 'text', value: S.quickTerminalHotkey, spellcheck: 'false', style: 'width:180px', title: 'Click, then press the keys' });
     keyIn.addEventListener('keydown', e => {
@@ -1333,6 +1364,7 @@ async function importData() {
   if (!r.ok) { if (r.error) toast(r.error); return; }
   if (!(await window.bt.confirm({ message: 'Replace your workspaces and settings?', detail: 'Running shells restart. Imported startup commands are not run.', ok: 'Import' }))) return;
   const s = ST.normalize(r.state, INFO.home);
+  s.enabledPlugins = S.enabledPlugins; s.pluginSettings = S.pluginSettings; // an import never turns a plugin on
   for (const w of s.workspaces) for (const t of w.tabs) { t.startupCommand = null; if (t.cwd && !/^([A-Za-z]:\\|\/)/.test(t.cwd)) t.cwd = INFO.home; }
   for (const [id, entries] of Object.entries(r.history || {})) await window.bt.historyReplace(id, entries);
   S = s;
@@ -1433,6 +1465,7 @@ function smokeTest() {
         if (needHistory) results.push((sawHistory ? 'PASS' : 'FAIL') + ' history captured');
         results.push((ws().tabs.length >= 1 ? 'PASS' : 'FAIL') + ' workspace state');
         split('right');
+        window.bt.plugins().then(found => results.push((found.filter(p => p.bundled).length === 5 ? 'PASS' : 'FAIL') + ' bundled plugins'));
         setTimeout(() => { results.push((ws().tabs.length >= 2 && terms.get(activeTab().id).spawned ? 'PASS' : 'FAIL') + ' split pane'); finish(); }, 2500);
       }
     }, 200);

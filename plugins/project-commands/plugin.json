@@ -1,0 +1,10 @@
+{
+  "id": "project-commands",
+  "name": "Project commands",
+  "description": "Scripts and targets of the current folder: package.json, Makefile, Cargo, Go and Swift.",
+  "list": {
+    "unix": "list.sh",
+    "windows": "list.ps1"
+  },
+  "order": 10
+}

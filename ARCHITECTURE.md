@@ -44,4 +44,5 @@ Separate codebase: Electron + xterm.js (renderer) + node-pty (ConPTY on Windows)
 7. [x] Release: Developer ID signing, notarized DMG, Sparkle in-app updates, GitHub release workflow (docs/release.md), Homebrew cask
 8. [x] Soft colour themes, MacPeek-style sidebar and in-window settings, app icon, right-click copy
 9. [x] Inline images, SSH profiles, settings file
-10. [ ] libghostty backend, plugin API (ideas, not scheduled)
+10. [x] Plugins (folder + `plugin.json` + scripts; `Plugins.swift` and `desktop/src/core/plugins.js` read the same format)
+11. [ ] libghostty backend (idea, not scheduled)

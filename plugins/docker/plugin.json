@@ -1,0 +1,10 @@
+{
+  "id": "docker",
+  "name": "Docker",
+  "description": "Your containers: open a shell, follow logs, start or stop.",
+  "list": {
+    "unix": "list.sh",
+    "windows": "list.ps1"
+  },
+  "order": 30
+}
