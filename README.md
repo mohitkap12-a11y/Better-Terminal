@@ -199,7 +199,7 @@ Better Terminal is free and open source. If it saves you time you can [sponsor i
 
 More apps you might like:
 
-- [Clippy](https://mohitkap12-a11y.github.io/clippy/): a clipboard manager that keeps everything you copy and pastes it back into any app.
+- [Clippy](https://mohitkap12-a11y.github.io/clippy/): clipboard history for your Mac. Everything you copy, one shortcut away.
 - [MacPeek](https://www.macpeekapp.com): a menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
 - [MacPeek Remote](https://remote.macpeekapp.com/): all your Macs, live in one window.
 
