@@ -197,6 +197,12 @@ The docs are Markdown in [`docs/site-src`](docs/site-src). After editing, run `n
 
 Better Terminal is free and open source. If it saves you time you can [sponsor it on GitHub](https://github.com/sponsors/mohitkap12-a11y), [donate with PayPal](https://paypal.me/mkapoor91) or just star the repo. It is all optional; see the [support page](https://mohitkap12-a11y.github.io/Better-Terminal/support.html) or Settings → Support in the app.
 
+More apps you might like:
+
+- [Clippy](https://mohitkap12-a11y.github.io/clippy/): a clipboard manager that keeps everything you copy and pastes it back into any app.
+- [MacPeek](https://www.macpeekapp.com): a menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
+- [MacPeek Remote](https://remote.macpeekapp.com/): all your Macs, live in one window.
+
 ## License
 
 [MIT](LICENSE), copyright (c) 2026 Mohit Kapoor. Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
