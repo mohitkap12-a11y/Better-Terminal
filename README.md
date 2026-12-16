@@ -199,9 +199,25 @@ Better Terminal is free and open source. If it saves you time you can [sponsor i
 
 More apps you might like:
 
-- [Clippy](https://mohitkap12-a11y.github.io/clippy/): clipboard history for your Mac. Everything you copy, one shortcut away.
-- [MacPeek](https://www.macpeekapp.com): a menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
-- [MacPeek Remote](https://remote.macpeekapp.com/): all your Macs, live in one window.
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://mohitkap12-a11y.github.io/clippy/"><img src="docs/images/apps/clippy-shot.jpg" width="260" alt="Clippy listing recent copies"></a><br>
+      <img src="docs/images/apps/clippy-icon.png" width="20" height="20" alt=""> <a href="https://mohitkap12-a11y.github.io/clippy/"><b>Clippy</b></a><br>
+      Clipboard history for your Mac. Everything you copy, one shortcut away.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://www.macpeekapp.com"><img src="docs/images/apps/macpeek-shot.jpg" width="260" alt="MacPeek showing CPU, GPU, memory and disk"></a><br>
+      <img src="docs/images/apps/macpeek-icon.png" width="20" height="20" alt=""> <a href="https://www.macpeekapp.com"><b>MacPeek</b></a><br>
+      A menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://remote.macpeekapp.com/"><img src="docs/images/apps/remote-shot.jpg" width="260" alt="MacPeek Remote overview of several Macs"></a><br>
+      <a href="https://remote.macpeekapp.com/"><b>MacPeek Remote</b></a><br>
+      All your Macs, live in one window. Alerts, history and search across every Mac.
+    </td>
+  </tr>
+</table>
 
 ## License
 
